@@ -5,8 +5,8 @@ VALUE rb_blas_eql(VALUE self, VALUE y)
   Matrix *m, *n;
   int r,c;
 
-  Data_Get_Struct(self, Matrix, m);
-  Data_Get_Struct(y, Matrix, n);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, m);
+  TypedData_Get_Struct(y, Matrix, &ratlas_matrix_type, n);
 	if(m->nrows != n->nrows || m->ncols != n->ncols)
 	{
 		return Qfalse;

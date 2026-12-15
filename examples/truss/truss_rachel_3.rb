@@ -1,4 +1,4 @@
-require "../truss"
+require_relative '../truss'
 
 print "Tensions are positive, Compression negative\n"
 print "0 point is floating end, Forces have opposite sign to members.\n"
@@ -132,9 +132,13 @@ members.each { |m| print "#{m[0]} [ #{m[1][0]}, #{m[1][1]}]\n"}
 truss = Truss.new( joints, members, true)
     
 #print "Matrix = \n", truss.matrix_to_s, "\n"
-v = truss.solve
-print "Force Vector = \n", truss.joint_to_s, "\n"
-#print "Solution Vector = \n", truss.solution_to_s, "\n"
-print "Forces\n", truss.forces_to_s, "\n"
-#print "Test = " , truss.test_solution, "\n"
+begin
+  truss.solve
+  print "Force Vector = \n", truss.joint_to_s, "\n"
+  print "Forces\n", truss.forces_to_s, "\n"
+rescue RuntimeError => error
+  raise unless error.message.start_with?('Singular Matrix at ')
+
+  puts 'The supplied 3D box truss has a singular equilibrium matrix and no unique solution.'
+end
 

@@ -1,7 +1,4 @@
-require 'mathn'
-require 'bigdecimal/util'
-require 'bigdecimal/math'
-include BigMath
+require 'matrix'
 
 
 class Matrix

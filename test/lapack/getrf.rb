@@ -1,39 +1,18 @@
-require 'ratlas'
-include RAtlas
-require 'complex' 
-include Math
-require 'testblas.rb'
+require_relative '../testblas'
 
 class TestGetrf < TestBlas
-
-	def initialize 
-	  super
-	  ibm_examples
-	  #solve_these
-  end
   
-  def test_getrf(a, ipiv, ax_expected, ipiv_expected, error_bound, test_message)
+  def check_getrf(a, ipiv, ax_expected, ipiv_expected, error_bound, test_message)
     a.xgetrf!(ipiv)
     #puts a, ax_expected
     #puts
     #puts ipiv, ipiv_expected
-    print_on_error( "xgetrf a #{test_message}", a, ax_expected, error_bound) 
-    print_on_error( "xgetrf ipiv #{test_message}", ipiv, ipiv_expected, error_bound) 
+    assert_close( "xgetrf a #{test_message}", a, ax_expected, error_bound)
+    assert_close( "xgetrf ipiv #{test_message}", ipiv, ipiv_expected, error_bound)
   end
 
-  def solve_these
-    a = DoubleLapack[ [3,2,-1], [6,6,2], [3,-2,1] ]
-    p = IntegerBlas.new(3)
-    puts a
-    puts p
-    puts "********xgetrf!************"
-    a.xgetrf!(p)
-    puts a
-    puts p
-    
-  end
   
-  def ibm_examples
+  def test_ibm_examples
     #     Example 1
     # 
     #         This example shows a factorization of a real general matrix A of order 9.
@@ -95,7 +74,7 @@ class TestGetrf < TestBlas
     ipiv = IntegerBlas.new(9)
     ipiv_expected = IntegerBlas[9, 9, 9, 9, 9, 9, 9, 9, 9]
 
-    test_getrf(a, ipiv, ax_expected, ipiv_expected, 0.1, "IBM Example getrf-01")
+    check_getrf(a, ipiv, ax_expected, ipiv_expected, 0.1, "IBM Example getrf-01")
 
     #     Example 2
     # 
@@ -195,10 +174,8 @@ class TestGetrf < TestBlas
     ipiv = IntegerBlas.new(9)
     ipiv_expected = IntegerBlas[3, 4, 5, 6, 7, 8, 9, 8, 9]
     
-    test_getrf(a, ipiv, ax_expected, ipiv_expected, 0.0001, "IBM Example getrf-03")
+    check_getrf(a, ipiv, ax_expected, ipiv_expected, 0.0001, "IBM Example getrf-03")
     
   end
   
 end
-
-TestGetrf.new

@@ -1,37 +1,21 @@
-require 'ratlas'
-include RAtlas
-require 'complex' 
-include Math
-class Numeric
-  def within_bound(value, bound)
-    puts "in Numeric"
-    puts self.class, value.class, bound.class
-    return (self - value).abs <= bound
+require_relative '../testblas'
+
+class TestBlasWithinBound < TestBlas
+  def test_real_tolerance_is_inclusive
+    a = SingleBlas[1, 2, 7, -8, -5, -10, -9, 10, 6]
+    b = SingleBlas[1, 2, 7, -7, -5, -10, -9, 10, 6]
+
+    assert a.within_bound(b, 1)
+    refute a.within_bound(b, 0.5)
+    refute a.within_bound(SingleBlas[1], 1)
+  end
+
+  def test_complex_tolerance_uses_magnitude
+    a = ComplexBlas[Complex(1, 2), Complex(7, -8), Complex(-5, -10), Complex(-9, 10)]
+    b = ComplexBlas[Complex(1, 2), Complex(7, -7), Complex(-5, -10), Complex(-9, 10)]
+
+    assert_equal [0, Complex(0, -1), 0, 0], (a - b).to_a
+    assert a.within_bound(b, 1)
+    refute a.within_bound(b, 0.5)
   end
 end
-
-a = SingleBlas[ 1.0, 2.0, 7.0, -8.0, -5.0, -10.0, -9.0, 10.0, 6.0 ]
-b = SingleBlas[ 1.0, 2.0, 7.0, -7.0, -5.0, -10.0, -9.0, 10.0, 6.0 ]
-bound = 1.0
-
-puts "a[#{a.ncols},#{a.nrows}] = ", a, a.class
-puts "b[#{b.ncols},#{b.nrows}] = ", b, b.class
-puts "a-b = ", a-b
-puts
-puts "(a - b) < #{bound} == #{a.within_bound(b,bound)}"
-puts "(a - b) < #{bound/2} == #{a.within_bound(b,bound/2)}"
-
-puts "Complex"
-a = ComplexBlas[ Complex(1.0, 2.0), Complex(7.0, -8.0), Complex(-5.0, -10.0), Complex(-9.0, 10.0) ]
-a.each do |c|
-  puts c.class
-end
-b = ComplexBlas[ Complex(1.0, 2.0), Complex(7.0, -7.0), Complex(-5.0, -10.0), Complex(-9.0, 10.0) ]
-bound = 1.0
-
-puts "a[#{a.ncols},#{a.nrows}] = ", a, a.class
-puts "b[#{b.ncols},#{b.nrows}] = ", b, b.class
-puts "a-b = ", a-b
-puts
-puts "(a - b) < #{bound} == #{a.within_bound(b,bound)}"
-puts "(a - b) < #{bound/2} == #{a.within_bound(b,bound/2)}"

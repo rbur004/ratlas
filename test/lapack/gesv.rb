@@ -1,53 +1,21 @@
-require 'ratlas'
-include RAtlas
-require 'complex' 
-include Math
-require_relative '../testblas.rb'
+require_relative '../testblas'
 
 class TestGesv < TestBlas
-
-	def initialize 
-	  super
-	  ibm_examples
-	  #solve_these
-  end
   
-  def test_gesv(a, bx, ipiv, ax_expected, bx_expected, ipiv_expected, error_bound, test_message)
+  def check_gesv(a, bx, ipiv, ax_expected, bx_expected, ipiv_expected, error_bound, test_message)
     a.xgesv!(bx,ipiv)
     #puts a, ax_expected
     #puts
     #puts bx, bx_expected
     #puts
     #puts ipiv, ipiv_expected
-    print_on_error( "xgesv a #{test_message}", a, ax_expected, error_bound) 
-    print_on_error( "xgesv bx #{test_message}", bx, bx_expected, error_bound) 
-    print_on_error( "xgesv ipiv #{test_message}", ipiv, ipiv_expected, error_bound) 
+    assert_close( "xgesv a #{test_message}", a, ax_expected, error_bound)
+    assert_close( "xgesv bx #{test_message}", bx, bx_expected, error_bound)
+    assert_close( "xgesv ipiv #{test_message}", ipiv, ipiv_expected, error_bound)
   end
 
-  def solve_these
-    a = DoubleLapack[ [3,2,-1], [6,6,2], [3,-2,1], ]
-    b = DoubleLapack[1,12,11]
-    p = IntegerBlas.new(3)
-    puts a
-    puts b
-    puts p
-    puts "********xgesv!************"
-    a.xgesv!(b,p)
-    puts a
-    puts b
-    puts p
-    puts "********xgesv************"
-    a = DoubleLapack[ [3,2,-1], [6,6,2], [3,-2,1], ]
-    b = DoubleLapack[1,12,11]
-    p = IntegerBlas.new(3)
-    r = a.xgesv(b,p)
-    puts a
-    puts b
-    puts r
-    puts p
-  end
   
-  def ibm_examples
+  def test_ibm_examples
     #Example 1
     #    This example shows how to solve the system AX = equal to B, where:
 
@@ -155,7 +123,7 @@ class TestGesv < TestBlas
     ipiv = IntegerBlas.new(9)
     ipiv_expected = IntegerBlas[9, 9, 9, 9, 9, 9, 9, 9, 9]
     
-    test_gesv(a, bx, ipiv, a_expected, bx_expected, ipiv_expected, 0.1, "IBM Example gesv-01")
+    check_gesv(a, bx, ipiv, a_expected, bx_expected, ipiv_expected, 0.1, "IBM Example gesv-01")
     #Example 2
     #    This example shows how to solve the system AX = equal to B, where:
 
@@ -188,5 +156,3 @@ class TestGesv < TestBlas
     
   end
 end
-
-TestGesv.new

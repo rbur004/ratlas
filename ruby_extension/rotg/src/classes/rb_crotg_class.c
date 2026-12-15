@@ -103,24 +103,24 @@ Description
 static VALUE myClass;
 
 
-static void rblas_crotg_mark(cRotg *crotg)
+static size_t rblas_crotg_memsize(const void *ptr)
 {
-  //Empty
+  return sizeof(cRotg);
 }
 
-static void rblas_crotg_free(cRotg *crotg)
-{
-  if(crotg)
-  {
-    free(crotg);
-  }
-}
+static const rb_data_type_t ratlas_crotg_type = {
+  .wrap_struct_name = "RAtlas::Crotg",
+  .function = {
+    .dfree = RUBY_TYPED_DEFAULT_FREE,
+    .dsize = rblas_crotg_memsize,
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY,
+};
 
 static VALUE rblas_crotg_alloc(VALUE klass)
 {
-  cRotg *crotg = calloc(1, sizeof(cRotg));
-  return Data_Wrap_Struct(klass, rblas_crotg_mark, rblas_crotg_free, crotg); //wraps a c struct in VALUE
-  //recover with Data_Get_Struct()
+  cRotg *crotg;
+  return TypedData_Make_Struct(klass, cRotg, &ratlas_crotg_type, crotg);
 }
 
 static VALUE rblas_crotg_initialize(int argc, VALUE *argv, VALUE obj)
@@ -131,8 +131,7 @@ static VALUE rblas_crotg_initialize(int argc, VALUE *argv, VALUE obj)
   
   rb_scan_args(argc, argv, "22", &a, &b, &c, &s);
   
-  Data_Get_Struct(obj, cRotg, crotg);
-  crotg->class_id = myClass; //Remember how we came into this world.
+  TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
   
   crotg->r[0] = (float) NUM2DBL(rb_funcall( a,  rb_intern("real"),  0 ) );
   crotg->r[1] = (float) NUM2DBL(rb_funcall( a,  rb_intern("image"),  0 ) );
@@ -160,7 +159,7 @@ static VALUE rblas_crotg_get_r(VALUE obj)
   cRotg *crotg;
   VALUE complex_result[2];
   
-  Data_Get_Struct(obj, cRotg, crotg);
+  TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
   complex_result[0] = rb_float_new(crotg->r[0]);
   complex_result[1] = rb_float_new(crotg->r[1]);
   
@@ -172,7 +171,7 @@ static VALUE rblas_crotg_set_r(VALUE obj, VALUE r)
 {
   cRotg *crotg;
 
-  Data_Get_Struct(obj, cRotg, crotg);
+  TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
   crotg->r[0] = (float) NUM2DBL(rb_funcall( r,  rb_intern("real"),  0 ) );
   crotg->r[1] = (float) NUM2DBL(rb_funcall( r,  rb_intern("image"),  0 ) );
   return r;
@@ -183,7 +182,7 @@ static VALUE rblas_crotg_get_z(VALUE obj)
     cRotg *crotg;
     VALUE complex_result[2];
 
-    Data_Get_Struct(obj, cRotg, crotg);
+    TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
     complex_result[0] = rb_float_new(crotg->z[0]);
     complex_result[1] = rb_float_new(crotg->z[1]);
 
@@ -195,7 +194,7 @@ static VALUE rblas_crotg_set_z(VALUE obj, VALUE z)
 {
   cRotg *crotg;
 
-  Data_Get_Struct(obj, cRotg, crotg);
+  TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
   crotg->z[0] = (float) NUM2DBL(rb_funcall( z,  rb_intern("real"),  0 ) );
   crotg->z[1] = (float) NUM2DBL(rb_funcall( z,  rb_intern("image"),  0 ) );
   return z;
@@ -206,14 +205,14 @@ static VALUE rblas_crotg_get_c(VALUE obj)
 {
   cRotg *crotg;
 
-  Data_Get_Struct(obj, cRotg, crotg);
+  TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
   return rb_float_new((double)crotg->c );
 }
 static VALUE rblas_crotg_set_c(VALUE obj, VALUE c)
 {
   cRotg *crotg;
  
-  Data_Get_Struct(obj, cRotg, crotg);
+  TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
   crotg->c = (float) NUM2DBL(c);
   return c;
 }
@@ -223,7 +222,7 @@ static VALUE rblas_crotg_get_s(VALUE obj)
     cRotg *crotg;
     VALUE complex_result[2];
 
-    Data_Get_Struct(obj, cRotg, crotg);
+    TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
     complex_result[0] = rb_float_new(crotg->s[0]);
     complex_result[1] = rb_float_new(crotg->s[1]);
 
@@ -235,7 +234,7 @@ static VALUE rblas_crotg_set_s(VALUE obj, VALUE s)
 {
   cRotg *crotg;
 
-  Data_Get_Struct(obj, cRotg, crotg);
+  TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
   crotg->s[0] = (float) NUM2DBL(rb_funcall( s,  rb_intern("real"),  0 ) );
   crotg->s[1] = (float) NUM2DBL(rb_funcall( s,  rb_intern("image"),  0 ) );
   return s;
@@ -270,7 +269,7 @@ static VALUE rblas_crotg_to_s(VALUE obj)
   VALUE s;
   cRotg *crotg;
 
-  Data_Get_Struct(obj, cRotg, crotg);
+  TypedData_Get_Struct(obj, cRotg, &ratlas_crotg_type, crotg);
   
   s = rb_str_new2("[ ");
   

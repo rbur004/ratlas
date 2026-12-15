@@ -35,7 +35,7 @@ VALUE rb_blas_xscal_mod(int argc, VALUE *argv, VALUE self)
   
   rb_scan_args(argc, argv, "12", &da_value, &incx_value, &n_value);
   
-  Data_Get_Struct(self, Matrix, dx);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, dx);
 
   if(incx_value == Qnil)
     incx = 1;
@@ -76,8 +76,8 @@ VALUE rb_blas_xscal_mod(int argc, VALUE *argv, VALUE self)
     }
     else
     {
-      da_c[0] = (float) NUM2DBL(rb_funcall( rb_intern("Complex"),  rb_intern("real"),  1, da_value) );
-      da_c[1] = (float) NUM2DBL(rb_funcall(rb_intern("Complex"),  rb_intern("image"),  1, da_value ) );
+      da_c[0] = (float) NUM2DBL(rb_funcall(da_value, rb_intern("real"), 0) );
+      da_c[1] = (float) NUM2DBL(rb_funcall(da_value, rb_intern("imag"), 0) );
     }
     cblas_cscal(n , da_c, dx->data, incx ); 
     break;
@@ -89,8 +89,8 @@ VALUE rb_blas_xscal_mod(int argc, VALUE *argv, VALUE self)
     }
     else
     {
-      da_z[0] = NUM2DBL(rb_funcall( rb_intern("Complex"),  rb_intern("real"),  1, da_value) );
-      da_z[1] = NUM2DBL(rb_funcall(rb_intern("Complex"),  rb_intern("image"),  1, da_value ) );
+      da_z[0] = NUM2DBL(rb_funcall(da_value, rb_intern("real"), 0) );
+      da_z[1] = NUM2DBL(rb_funcall(da_value, rb_intern("imag"), 0) );
     }
     cblas_zscal(n , da_z, dx->data, incx ); 
     break;

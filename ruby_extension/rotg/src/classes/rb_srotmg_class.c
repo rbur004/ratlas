@@ -144,24 +144,24 @@ Description
 static VALUE myClass;
 
 
-static void rblas_srotmg_mark(sRotmg *srotmg)
+static size_t rblas_srotmg_memsize(const void *ptr)
 {
-  //Empty
+  return sizeof(sRotmg);
 }
 
-static void rblas_srotmg_free(sRotmg *srotmg)
-{
-  if(srotmg)
-  {
-    free(srotmg);
-  }
-}
+const rb_data_type_t ratlas_srotmg_type = {
+  .wrap_struct_name = "RAtlas::Srotmg",
+  .function = {
+    .dfree = RUBY_TYPED_DEFAULT_FREE,
+    .dsize = rblas_srotmg_memsize,
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY,
+};
 
 static VALUE rblas_srotmg_alloc(VALUE klass)
 {
-  sRotmg *srotmg = calloc(1, sizeof(sRotmg));
-  return Data_Wrap_Struct(klass, rblas_srotmg_mark, rblas_srotmg_free, srotmg); //wraps a c struct in VALUE
-  //recover with Data_Get_Struct()
+  sRotmg *srotmg;
+  return TypedData_Make_Struct(klass, sRotmg, &ratlas_srotmg_type, srotmg);
 }
 
 static VALUE rblas_srotmg_initialize(int argc, VALUE *argv, VALUE obj)
@@ -172,8 +172,7 @@ static VALUE rblas_srotmg_initialize(int argc, VALUE *argv, VALUE obj)
 
   rb_scan_args(argc, argv, "4", &d1, &d2, &x1, &y1);
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
-  srotmg->class_id = myClass; //Remember how we came into this world.
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
 
   srotmg->d1 = (float) NUM2DBL(d1);
   srotmg->d2 = (float) NUM2DBL(d2);
@@ -188,14 +187,14 @@ static VALUE rblas_srotmg_get_d1(VALUE obj)
 {
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   return rb_float_new((double)srotmg->d1 );
 }
 static VALUE rblas_srotmg_set_d1(VALUE obj, VALUE d1)
 {
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   srotmg->d1 = (float) NUM2DBL(d1);
   return d1;
 }
@@ -204,14 +203,14 @@ static VALUE rblas_srotmg_get_d2(VALUE obj)
 {
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   return rb_float_new((double)srotmg->d2 );
 }
 static VALUE rblas_srotmg_set_d2(VALUE obj, VALUE d2)
 {
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   srotmg->d2 = (float) NUM2DBL(d2);
   return d2;
 }
@@ -221,14 +220,14 @@ static VALUE rblas_srotmg_get_x1(VALUE obj)
 {
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   return rb_float_new((double)srotmg->x1 );
 }
 static VALUE rblas_srotmg_set_x1(VALUE obj, VALUE x1)
 {
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   srotmg->x1 = (float) NUM2DBL(x1);
   return x1;
 }
@@ -237,14 +236,14 @@ static VALUE rblas_srotmg_get_y1(VALUE obj)
 {
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   return rb_float_new((double)srotmg->y1 );
 }
 static VALUE rblas_srotmg_set_y1(VALUE obj, VALUE y1)
 {
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   srotmg->y1 = (float) NUM2DBL(y1);
   return y1;
 }
@@ -266,7 +265,7 @@ static VALUE rblas_srotmg_get_param(VALUE obj)
   VALUE param_array;
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);  
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   
   param_array = rb_ary_new2(5); 
   for(i=0; i<5; i++)
@@ -283,7 +282,7 @@ static VALUE rblas_srotmg_to_a(VALUE obj)
   VALUE result_array, param_array;
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);  
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
   result_array = rb_ary_new2(5); 
   rb_ary_store(result_array, 0, rb_float_new(srotmg->d1)); 
   rb_ary_store(result_array, 1, rb_float_new(srotmg->d2)); 
@@ -307,7 +306,7 @@ static VALUE rblas_srotmg_to_s(VALUE obj)
   int i;
   sRotmg *srotmg;
 
-  Data_Get_Struct(obj, sRotmg, srotmg);
+  TypedData_Get_Struct(obj, sRotmg, &ratlas_srotmg_type, srotmg);
 
   s = rb_str_new2("[ ");
 

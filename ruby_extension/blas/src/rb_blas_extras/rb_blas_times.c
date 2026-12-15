@@ -12,14 +12,14 @@ VALUE rb_blas_times(VALUE self, VALUE multiplier)
   case T_FIXNUM:
   case T_BIGNUM:
   case T_FLOAT:
-    Data_Get_Struct(self, Matrix, dx);
+    TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, dx);
     if(dx->ncols == 1)
       return rb_blas_xscal(argc, argv, self); //Vector * Scalar
     else
       rb_raise(rb_eRuntimeError, "Matrix * Scalar not implemented");
   default:
-    Data_Get_Struct(self, Matrix, dx);
-    Data_Get_Struct(multiplier, Matrix, dy);
+    TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, dx);
+    TypedData_Get_Struct(multiplier, Matrix, &ratlas_matrix_type, dy);
     if(dx->ncols == 1)
     {
       if(dy->ncols == 1)

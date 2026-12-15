@@ -4,26 +4,52 @@
 
 static VALUE myClass;
 
-static void rblas_mark(Matrix *matrix)
+static void rblas_mark(void *ptr)
 {
-  //Empty
+  const Matrix *matrix = ptr;
+  if (!matrix)
+    return;
+  rb_gc_mark(matrix->class_id);
+  rb_gc_mark(matrix->ipiv);
 }
 
-static void rblas_free(Matrix *matrix)
+static void rblas_free(void *ptr)
 {
-  if(matrix)
-  {
-    if(matrix->unaligned) 
-      free(matrix->unaligned);
-    free(matrix);
-  }
+  Matrix *matrix = ptr;
+  if (!matrix)
+    return;
+  free(matrix->unaligned);
+  ruby_xfree(matrix);
 }
+
+static size_t rblas_memsize(const void *ptr)
+{
+  const Matrix *matrix = ptr;
+  if (!matrix)
+    return 0;
+  size_t size = sizeof(Matrix);
+  if (matrix->unaligned)
+    size += ((size_t) matrix->nrows * matrix->ncols + 16) * matrix->data_size;
+  return size;
+}
+
+const rb_data_type_t ratlas_matrix_type = {
+  .wrap_struct_name = "RAtlas::Matrix",
+  .function = {
+    .dmark = rblas_mark,
+    .dfree = rblas_free,
+    .dsize = rblas_memsize,
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY,
+};
 
 static VALUE rblas_alloc(VALUE klass)
 {
-  Matrix *matrix = calloc(1, sizeof(Matrix));
-  return Data_Wrap_Struct(klass, rblas_mark, rblas_free, matrix); //wraps a c struct in VALUE
-  //recover with Data_Get_Struct()
+  Matrix *matrix;
+  VALUE obj = TypedData_Make_Struct(klass, Matrix, &ratlas_matrix_type, matrix);
+  matrix->class_id = Qnil;
+  matrix->ipiv = Qnil;
+  return obj;
 }
 
 static VALUE rblas_init_copy(VALUE copy, VALUE orig) 
@@ -33,18 +59,8 @@ Matrix *copy_matrix;
 void  *ptr;
   if (copy == orig)
     return copy;
-  // we can initialize the copy from other CDPlayers
-  // or their subclasses only
-  if (  TYPE(orig) != T_DATA 
-  || RDATA(orig)->dfree != (RUBY_DATA_FUNC)rblas_free) 
-  {
-    rb_raise(rb_eTypeError, "wrong argument type");
-  }
-  //   copy all the fields from the original
-  // object's CDJukebox structure to the
-  // new object
-  Data_Get_Struct(orig, Matrix, orig_matrix);
-  Data_Get_Struct(copy, Matrix, copy_matrix);
+  TypedData_Get_Struct(orig, Matrix, &ratlas_matrix_type, orig_matrix);
+  TypedData_Get_Struct(copy, Matrix, &ratlas_matrix_type, copy_matrix);
     
   if(copy_matrix->unaligned != NULL)
     free(copy_matrix->unaligned);
@@ -62,6 +78,8 @@ void  *ptr;
   copy_matrix->data_type = orig_matrix->data_type;
   copy_matrix->data_size = orig_matrix->data_size;
   copy_matrix->cblas_order = orig_matrix->cblas_order;
+  copy_matrix->matrix_type = orig_matrix->matrix_type;
+  copy_matrix->ipiv = orig_matrix->ipiv;
   
   return copy;
 }
@@ -75,7 +93,7 @@ static VALUE rblas_initialize(int argc, VALUE *argv, VALUE obj)
   
   rb_scan_args(argc, argv, "14", &nrows, &ncols, &data_type, &matrix_type, &cblas_order);
   
-  Data_Get_Struct(obj, Matrix, matrix);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, matrix);
 
   if(TYPE(nrows) == T_FIXNUM)
   {
@@ -166,7 +184,7 @@ VALUE rblas_new_instance( VALUE self, void *c_array, int nrows, int ncols,  int 
   if( c_array != NULL )
   {
     Matrix *m;
-    Data_Get_Struct(obj, Matrix, m);
+    TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
     memcpy(m->data, c_array, m->data_size*nrows*ncols );
   }
   
@@ -209,7 +227,7 @@ static VALUE rblas_row_major_matrix_intialize(int argc, VALUE *argv, VALUE obj)
           //ncols = RARRAY(argv[i])->len; 
           ncols = (int) RARRAY_LEN(argv[i]); 
           new_matrix = rblas_new_instance( obj, NULL, argc - 2, ncols, data_type, matrix_type, cblas_order);
-          Data_Get_Struct(new_matrix, Matrix, m);
+          TypedData_Get_Struct(new_matrix, Matrix, &ratlas_matrix_type, m);
         }
         //else if(ncols != RARRAY(argv[i])->len)
 	      else if(ncols != (int) RARRAY_LEN(argv[i]))
@@ -226,7 +244,7 @@ static VALUE rblas_row_major_matrix_intialize(int argc, VALUE *argv, VALUE obj)
         {
          ncols = 1;
          new_matrix = rblas_new_instance( obj, NULL, argc - 2 , ncols, data_type, matrix_type, CblasColMajor); //store Vector as a Fortran Column
-         Data_Get_Struct(new_matrix, Matrix, m);
+         TypedData_Get_Struct(new_matrix, Matrix, &ratlas_matrix_type, m);
         }
         else if(ncols != 1)
           rb_raise(rb_eRuntimeError, "Number of columns in Vector varied"); //need to make exception more sensible.
@@ -275,7 +293,7 @@ static VALUE rblas_column_major_matrix_intialize(int argc, VALUE *argv, VALUE ob
           //nrows = RARRAY(argv[i])->len; 
           nrows = (int) RARRAY_LEN(argv[i]); 
           new_matrix = rblas_new_instance( obj, NULL, nrows, argc - 2, data_type, matrix_type, CblasColMajor);
-          Data_Get_Struct(new_matrix, Matrix, m);
+          TypedData_Get_Struct(new_matrix, Matrix, &ratlas_matrix_type, m);
         }
         //else if(nrows != RARRAY(argv[i])->len)
 	      else if(nrows != (int) RARRAY_LEN(argv[i]))
@@ -292,7 +310,7 @@ static VALUE rblas_column_major_matrix_intialize(int argc, VALUE *argv, VALUE ob
         {
          //ncols = 1;
          new_matrix = rblas_new_instance( obj, NULL, argc - 2, 1, data_type, matrix_type, CblasColMajor); //store Vector as a row, not a column
-         Data_Get_Struct(new_matrix, Matrix, m);
+         TypedData_Get_Struct(new_matrix, Matrix, &ratlas_matrix_type, m);
         }
         else if(nrows != 1)
           rb_raise(rb_eRuntimeError, "Number of rows in Vector varied"); //need to make exception more sensible.
@@ -334,7 +352,7 @@ static VALUE rblas_rows(VALUE obj)
 {
   Matrix *m;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   return INT2FIX(m->nrows);
 }
 
@@ -342,7 +360,7 @@ static VALUE rblas_columns(VALUE obj)
 {
   Matrix *m;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   return INT2FIX(m->ncols);
 }
 
@@ -350,7 +368,7 @@ static VALUE rblas_data_size(VALUE obj)
 {
   Matrix *m;
   
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   return INT2FIX(m->data_size);  
 }
 
@@ -358,7 +376,7 @@ static VALUE rblas_data_type(VALUE obj)
 {
   Matrix *m;
   
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   return INT2FIX(m->data_type);  
 }
 
@@ -371,7 +389,7 @@ static VALUE rblas_get_by_index(int argc, VALUE *argv, VALUE obj)
   int the_col;
 
   rb_scan_args(argc, argv, "11",   &row, &col);
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   
   the_row = NUM2INT(row);
   if(col == Qnil)
@@ -395,7 +413,7 @@ static VALUE rblas_set_by_index(int argc, VALUE *argv, VALUE obj)
   int the_col;
 
   rb_scan_args(argc, argv, "21",   &row, &col, &value);
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   
   the_row = NUM2INT(row);
   if(value == Qnil)
@@ -420,7 +438,7 @@ static VALUE rblas_each_by_row(VALUE obj)
   Matrix *m;
   int r,c;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   for(r = 0; r < m->nrows; r++)
     for(c = 0; c < m->ncols; c++)
     { //yield the double at [r,c], and give the row number, and column number.
@@ -438,7 +456,7 @@ static VALUE rblas_each_row(VALUE obj)
   int c,r;
   void *row_data;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   
 
   if(m->ncols >= 1)
@@ -467,7 +485,7 @@ static VALUE rblas_each_by_row_with_index(VALUE obj)
   Matrix *m;
   int r,c;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   for(r = 0; r < m->nrows; r++)
     for(c = 0; c < m->ncols; c++)
     { //yield the double at [r,c], and give the row number, and column number.
@@ -482,7 +500,7 @@ static VALUE rblas_each_by_col(VALUE obj)
   Matrix *m;
   int r,c;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   for(c = 0; c < m->ncols; c++)
     for(r = 0; r < m->nrows; r++)
     { //yield the double at [r,c]
@@ -499,7 +517,7 @@ static VALUE rblas_each_col(VALUE obj)
   int c,r;
   void *column_data;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   if(m->ncols >= 1)
   {
     if((column_data = calloc(m->nrows, m->data_size)) == NULL)
@@ -524,7 +542,7 @@ static VALUE rblas_each_by_col_with_index(VALUE obj)
   Matrix *m;
   int r,c;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   for(c = 0; c < m->ncols; c++)
     for(r = 0; r < m->nrows; r++)
     { //yield the double at [r,c], and give the row number, and column number.
@@ -539,7 +557,7 @@ static VALUE rblas_to_a(VALUE obj)
   int r,c;
   VALUE matrix_array, row_array;
   
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   
   matrix_array = rb_ary_new2(m->nrows); //we will add an array[ncols] per row.
   
@@ -569,17 +587,17 @@ static VALUE rblas_to_s(VALUE obj)
 {
   Matrix *m;
   int r,c;
-  char buffer[16];
+  char buffer[64];
   VALUE s;
  
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   
   if(m->ncols == 1) //a vector, so just store it in the matrix_array
   {
     s = rb_str_new2("[ ");
     for(r = 0; r < m->nrows; r++)
     {
-      rb_blas_member_to_s(buffer, m, r, 0);
+      rb_blas_member_to_s(buffer, sizeof(buffer), m, r, 0);
       rb_str_cat(s, buffer, strlen(buffer) );
       if(r != m->nrows-1)
         rb_str_cat(s, ", ", 2 );
@@ -593,7 +611,7 @@ static VALUE rblas_to_s(VALUE obj)
       rb_str_cat(s, "  [ ", 4 );
       for(c = 0; c < m->ncols; c++)
       { 
-        rb_blas_member_to_s(buffer, m, r, c);
+        rb_blas_member_to_s(buffer, sizeof(buffer), m, r, c);
         rb_str_cat(s, buffer, strlen(buffer) );
         if(c != m->ncols-1)
           rb_str_cat(s, ", ", 2 );
@@ -718,7 +736,11 @@ VALUE Init_blas(VALUE myModule)
   rb_define_const( myClass, "TransA", INT2FIX(CblasTrans));
   rb_define_const( myClass, "ConjTrans", INT2FIX(CblasConjTrans));
   rb_define_const( myClass, "TransB", INT2FIX(CblasConjTrans));
+#ifdef RATLAS_FLEXIBLAS
+  rb_define_const(myClass, "AtlasConj", INT2FIX(CblasConjNoTrans));
+#else
   rb_define_const( myClass, "AtlasConj", INT2FIX(AtlasConj));
+#endif
   rb_define_const( myClass, "Upper", INT2FIX(CblasUpper));
   rb_define_const( myClass, "Lower", INT2FIX(CblasLower));
   rb_define_const( myClass, "NonUnit", INT2FIX(CblasNonUnit));

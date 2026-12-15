@@ -27,7 +27,7 @@ static VALUE complex_blas_initialize(int argc, VALUE *argv, VALUE obj)
   else
     new_subclass_init_helper(GE, Complex_t, argc, argv, obj);
   
-  Data_Get_Struct(obj, Matrix, matrix);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, matrix);
   matrix->class_id = myClass;
   
   return obj;

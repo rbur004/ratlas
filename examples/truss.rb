@@ -1,55 +1,8 @@
+$LOAD_PATH.unshift(File.expand_path('../ruby_extension', __dir__))
 require 'ratlas'
+
 include RAtlas
-include Math
 
-class Lapack
-  def pp
-    s = "[\n"
-    self.each_row do |r,i|
-      s += "  ["
-      r.each { |c| s += "#{sprintf("%2.2f", c)}, "}
-      s[-1] = "]"
-      s += "\n"
-    end
-    s += "]"
-  end
-end
-
-class Blas
-  def x
-    self[0]
-  end
-  def y
-    self[1]
-  end
-  def z
-    self[2]
-  end
-end
-
-class Array #pretty print add on for arrays
-  def pp(format = nil)
-    s =  "[ "
-    if format
-      s += sprintf(format, self[0]) if self[0]
-    else
-      s += "#{self[0]}" if self[0]
-    end
-    self[1..-1].each do |x| 
-      if format
-        s += ( ", " + sprintf(format, x) )
-      else
-        s += ", #{x}" 
-      end
-    end
-    s += " ]"
-  end
-  
-  def to_bigdecimal
-    self.collect! { |v|  BigDecimal(v.to_s) }
-  end
-end
-  
 class Joint 
   attr_accessor :name, :coord, :load
   def initialize(name, joint, load)
@@ -116,7 +69,7 @@ class Truss
     #print "     "
     members.each do |m|
       #print "    #{m[0]}, #{m[1][0]}, #{m[1][1]}"
-      if(@dimension == 2)
+      if(@dimensions == 2)
         case m[1][1]
         when 'Fx' ; @members << Member.new( m[0], @joints[ m[1][0] ], Force.new(m[0],[1.0, 0.0], nil) )
         when 'Fy' ; @members << Member.new( m[0], @joints[ m[1][0] ], Force.new(m[0],[0.0, 1.0], nil) )
@@ -147,12 +100,12 @@ class Truss
         pre_matrix[k.name + 'x'] = Array.new(matrix_size,0.0) 
         pre_matrix[k.name + 'y'] = Array.new(matrix_size,0.0)
 
-        pre_force_vector[k.name + 'x'] = k.load.x
-        pre_force_vector[k.name + 'y'] = k.load.y
+        pre_force_vector[k.name + 'x'] = k.load[0]
+        pre_force_vector[k.name + 'y'] = k.load[1]
 
         if @dimensions == 3
            pre_matrix[k.name + 'z'] = Array.new(matrix_size,0.0)
-           pre_force_vector[k.name + 'z'] = k.load.z
+           pre_force_vector[k.name + 'z'] = k.load[2]
         end
       end
     else
@@ -161,26 +114,26 @@ class Truss
         pre_matrix[m.start_coord.name + 'x'] = Array.new(matrix_size,0.0) 
         pre_matrix[m.start_coord.name + 'y'] = Array.new(matrix_size,0.0)
 
-        pre_force_vector[m.start_coord.name + 'x'] = m.start_coord.load.x
-        pre_force_vector[m.start_coord.name + 'y'] = m.start_coord.load.y
+        pre_force_vector[m.start_coord.name + 'x'] = m.start_coord.load[0]
+        pre_force_vector[m.start_coord.name + 'y'] = m.start_coord.load[1]
 
         if @dimensions == 3
            pre_matrix[m.start_coord.name + 'z'] = Array.new(matrix_size,0.0)
-           pre_force_vector[m.start_coord.name + 'z'] = m.start_coord.load.z
+           pre_force_vector[m.start_coord.name + 'z'] = m.start_coord.load[2]
         end
       end
     end
     
     @members.each_with_index do |m,j| 
-        pre_matrix[m.start_coord.name + 'x'][j] = m.length.x
-        pre_matrix[m.start_coord.name + 'y'][j] = m.length.y
-        pre_matrix[m.start_coord.name + 'z'][j] = m.length.z if @dimensions == 3
+        pre_matrix[m.start_coord.name + 'x'][j] = m.length[0]
+        pre_matrix[m.start_coord.name + 'y'][j] = m.length[1]
+        pre_matrix[m.start_coord.name + 'z'][j] = m.length[2] if @dimensions == 3
         
          
         if pre_matrix[m.end_coord.name + 'x']  #ignore the redundand possibilities
-          pre_matrix[m.end_coord.name + 'x'][j] = -m.length.x
-          pre_matrix[m.end_coord.name + 'y'][j] = -m.length.y
-          pre_matrix[m.end_coord.name + 'z'][j] = -m.length.z if @dimensions == 3
+          pre_matrix[m.end_coord.name + 'x'][j] = -m.length[0]
+          pre_matrix[m.end_coord.name + 'y'][j] = -m.length[1]
+          pre_matrix[m.end_coord.name + 'z'][j] = -m.length[2] if @dimensions == 3
         end      
     end
     
@@ -213,17 +166,17 @@ class Truss
   def solve
     #Use rlapack routines (i.e. the ruby clpack interfaces to the f77 lapack routines provided by atlas)
     p = IntegerBlas.new(@force_vector.nrows)
-    #puts @matrix.pp
-    #puts @force_vector.pp
+    #puts @matrix.to_s
+    #puts @force_vector.to_s
     @solution = @matrix.xgesv(@force_vector, p)
 =begin
     #Basic determinant method
-    print @matrix.determinant, "\n", @matrix.pp, "\n"
+    print @matrix.determinant, "\n", @matrix.to_s, "\n"
     @solution = @matrix.inverse * @force_vector
 =
     #alternate method of solving simultaneous equations
     #attemping to find why we are getting errors in matrix inversion.
-    #print @matrix.pp, "\n"
+    #print @matrix.to_s, "\n"
     d = @matrix.determinant
     l = @force_vector.size
     
@@ -250,21 +203,24 @@ class Truss
   end
   
   def solution_to_s
-    @solution.pp
+    @solution.to_s
   end
   
   def matrix_to_s
-    @matrix.pp
+    @matrix.to_s
   end
 
   def force_vector_to_s
-    @force_vector.pp
+    @force_vector.to_s
   end
   
+  def calculated_loads(sol = @solution)
+    coefficients = sol.to_a
+    @matrix.to_a.map { |row| row.zip(coefficients).sum { |a, b| a * b } }
+  end
+
   def test_solution(sol = @solution)
-    s = @matrix.determinant.to_s
-    result = @matrix * sol
-    s += result.to_s
+    calculated_loads(sol).inspect
   end
   
   def forces_to_s

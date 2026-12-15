@@ -146,24 +146,24 @@ Description
 static VALUE myClass;
 
 
-static void rblas_drotmg_mark(dRotmg *drotmg)
+static size_t rblas_drotmg_memsize(const void *ptr)
 {
-  //Empty
+  return sizeof(dRotmg);
 }
 
-static void rblas_drotmg_free(dRotmg *drotmg)
-{
-  if(drotmg)
-  {
-    free(drotmg);
-  }
-}
+const rb_data_type_t ratlas_drotmg_type = {
+  .wrap_struct_name = "RAtlas::Drotmg",
+  .function = {
+    .dfree = RUBY_TYPED_DEFAULT_FREE,
+    .dsize = rblas_drotmg_memsize,
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY,
+};
 
 static VALUE rblas_drotmg_alloc(VALUE klass)
 {
-  dRotmg *drotmg = calloc(1, sizeof(dRotmg));
-  return Data_Wrap_Struct(klass, rblas_drotmg_mark, rblas_drotmg_free, drotmg); //wraps a c struct in VALUE
-  //recover with Data_Get_Struct()
+  dRotmg *drotmg;
+  return TypedData_Make_Struct(klass, dRotmg, &ratlas_drotmg_type, drotmg);
 }
 
 static VALUE rblas_drotmg_initialize(int argc, VALUE *argv, VALUE obj)
@@ -174,8 +174,7 @@ static VALUE rblas_drotmg_initialize(int argc, VALUE *argv, VALUE obj)
 
   rb_scan_args(argc, argv, "4", &d1, &d2, &x1, &y1);
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
-  drotmg->class_id = myClass; //Remember how we came into this world.
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
 
   drotmg->d1 = NUM2DBL(d1);
   drotmg->d2 = NUM2DBL(d2);
@@ -190,14 +189,14 @@ static VALUE rblas_drotmg_get_d1(VALUE obj)
 {
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   return rb_float_new((double)drotmg->d1 );
 }
 static VALUE rblas_drotmg_set_d1(VALUE obj, VALUE d1)
 {
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   drotmg->d1 = NUM2DBL(d1);
   return d1;
 }
@@ -206,14 +205,14 @@ static VALUE rblas_drotmg_get_d2(VALUE obj)
 {
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   return rb_float_new((double)drotmg->d2 );
 }
 static VALUE rblas_drotmg_set_d2(VALUE obj, VALUE d2)
 {
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   drotmg->d2 = NUM2DBL(d2);
   return d2;
 }
@@ -223,14 +222,14 @@ static VALUE rblas_drotmg_get_x1(VALUE obj)
 {
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   return rb_float_new((double)drotmg->x1 );
 }
 static VALUE rblas_drotmg_set_x1(VALUE obj, VALUE x1)
 {
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   drotmg->x1 = NUM2DBL(x1);
   return x1;
 }
@@ -239,14 +238,14 @@ static VALUE rblas_drotmg_get_y1(VALUE obj)
 {
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   return rb_float_new((double)drotmg->y1 );
 }
 static VALUE rblas_drotmg_set_y1(VALUE obj, VALUE y1)
 {
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   drotmg->y1 = NUM2DBL(y1);
   return y1;
 }
@@ -268,7 +267,7 @@ static VALUE rblas_drotmg_get_param(VALUE obj)
   VALUE param_array;
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);  
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   
   param_array = rb_ary_new2(5); 
   for(i=0; i<5; i++)
@@ -285,7 +284,7 @@ static VALUE rblas_drotmg_to_a(VALUE obj)
   VALUE result_array, param_array;
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);  
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
   result_array = rb_ary_new2(5); 
   rb_ary_store(result_array, 0, rb_float_new(drotmg->d1)); 
   rb_ary_store(result_array, 1, rb_float_new(drotmg->d2)); 
@@ -309,7 +308,7 @@ static VALUE rblas_drotmg_to_s(VALUE obj)
   int i;
   dRotmg *drotmg;
 
-  Data_Get_Struct(obj, dRotmg, drotmg);
+  TypedData_Get_Struct(obj, dRotmg, &ratlas_drotmg_type, drotmg);
 
   s = rb_str_new2("[ ");
 

@@ -1,6 +1,6 @@
 #include "rb_blas.h"
 
-inline void rb_blas_get_member(void *dest, Matrix *m, int row, int col)
+void rb_blas_get_member(void *dest, Matrix *m, int row, int col)
 { //If we always store the array as column major,to be fortran compatible, we could avoid the test.
   if(m->cblas_order == CblasRowMajor)
   //!!!!!!!!!!!!  WARNING: NEED TO Override THE FOLLOWING FOR BANDED and PACKED MATRIX_TYPES    
@@ -9,7 +9,7 @@ inline void rb_blas_get_member(void *dest, Matrix *m, int row, int col)
     memcpy((char *)dest, (char *)m->data + (m->data_size * (col * m->nrows + row)), m->data_size );
 }
 
-inline void rb_blas_set_member(Matrix *m, void *src , int row, int col)
+void rb_blas_set_member(Matrix *m, void *src , int row, int col)
 { //If we always store the array as column major,to be fortran compatible, we could avoid the test.
   //!!!!!!!!!!!!  WARNING: NEED TO Override THE FOLLOWING FOR BANDED and PACKED MATRIX_TYPES
   if(m->cblas_order == CblasRowMajor)
@@ -34,12 +34,12 @@ VALUE rb_blas_member_to_value(Matrix *matrix, int row, int col)
       rb_blas_get_member((void *)&f_value_i, matrix,  row,  col); 
       complex_result[0] = rb_float_new((double)f_value_i[0]);
       complex_result[1] = rb_float_new((double)f_value_i[1]);
-      return rb_class_new_instance(2, complex_result, rb_const_get(rb_mMath, rb_intern("Complex")));
+      return rb_complex_new(complex_result[0], complex_result[1]);
     case  Double_Complex_t: 
       rb_blas_get_member((void *)&d_value_i, matrix,  row,  col);
       complex_result[0] = rb_float_new(d_value_i[0]);
       complex_result[1] = rb_float_new(d_value_i[1]);
-      return rb_class_new_instance(2, complex_result, rb_const_get(rb_mMath, rb_intern("Complex")));
+      return rb_complex_new(complex_result[0], complex_result[1]);
     default:  rb_raise(rb_eTypeError, "Unknown data type"); //need to make exception more sensible.
   }
 }
@@ -66,19 +66,19 @@ void rb_blas_value_to_member(Matrix *matrix, int row, int col, VALUE v)
       break;
     case  Complex_t:
       f_value_i[0] = (float) NUM2DBL(rb_funcall( v,  rb_intern("real"),  0 ) );
-      f_value_i[1] = (float) NUM2DBL(rb_funcall( v,  rb_intern("image"),  0 ) );
+      f_value_i[1] = (float) NUM2DBL(rb_funcall( v,  rb_intern("imag"),  0 ) );
       rb_blas_set_member( matrix,  (void *)&f_value_i, row,  col); 
       break;
     case  Double_Complex_t: 
       d_value_i[0] = NUM2DBL(rb_funcall( v,  rb_intern("real"),  0 ));
-      d_value_i[1] = NUM2DBL(rb_funcall( v,  rb_intern("image"),  0 ));
+      d_value_i[1] = NUM2DBL(rb_funcall( v,  rb_intern("imag"),  0 ));
       rb_blas_set_member( matrix,  (void *)&d_value_i, row,  col); 
       break;
     default:  rb_raise(rb_eTypeError, "Unknown data type"); //need to make exception more sensible.
   }
 }
 
-char * rb_blas_member_to_s(char *buffer, Matrix *matrix, int row, int col)
+void rb_blas_member_to_s(char *buffer, size_t capacity, Matrix *matrix, int row, int col)
 {
   double d_value, d_value_i[2];
   float f_value, f_value_i[2];
@@ -88,29 +88,29 @@ char * rb_blas_member_to_s(char *buffer, Matrix *matrix, int row, int col)
   {
     case  Double_t: 
       rb_blas_get_member((void *)&d_value, matrix,  row,  col); 
-      sprintf(buffer, "%E", d_value);
+      snprintf(buffer, capacity, "%E", d_value);
       break;
     case  Single_t: 
         rb_blas_get_member((void *)&f_value, matrix,  row,  col);
-        sprintf(buffer, "%E", f_value);
+        snprintf(buffer, capacity, "%E", f_value);
         break;
     case  Integer_t: 
       rb_blas_get_member((void *)&i_value, matrix,  row,  col);
-      sprintf(buffer, "%d", i_value);
+      snprintf(buffer, capacity, "%d", i_value);
       break;
     case  Complex_t:
       rb_blas_get_member((void *)&f_value_i, matrix,  row,  col); 
       if(f_value_i[1] < 0)
-        sprintf(buffer, "%E - i%E", f_value_i[0],-f_value_i[1]);
+        snprintf(buffer, capacity, "%E - i%E", f_value_i[0],-f_value_i[1]);
       else
-        sprintf(buffer, "%E + i%E", f_value_i[0],f_value_i[1]);
+        snprintf(buffer, capacity, "%E + i%E", f_value_i[0],f_value_i[1]);
       break;
     case  Double_Complex_t: 
       rb_blas_get_member((void *)&d_value_i, matrix,  row,  col);
       if(d_value_i[1] < 0)
-        sprintf(buffer, "%E - i%E", d_value_i[0],-d_value_i[1]);
+        snprintf(buffer, capacity, "%E - i%E", d_value_i[0],-d_value_i[1]);
       else
-        sprintf(buffer, "%E + i%E", d_value_i[0],d_value_i[1]);
+        snprintf(buffer, capacity, "%E + i%E", d_value_i[0],d_value_i[1]);
       break;
     default:  rb_raise(rb_eTypeError, "Unknown data type"); //need to make exception more sensible.
   }
@@ -151,10 +151,10 @@ void rb_blas_lib_caller(VALUE self, int argc, VALUE *argv, JumpTable *jt)
   VALUE vector_x,  n_value,  incx_value;
   VALUE uplo_value, trans_value, diag_value;
 
-  Data_Get_Struct(self, Matrix, a);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, a);
 
 
-  Data_Get_Struct(vector_x, Matrix, x);
+  TypedData_Get_Struct(vector_x, Matrix, &ratlas_matrix_type, x);
 
   if(incx_value == Qnil)
     incx = 1;
@@ -185,4 +185,4 @@ void rb_blas_lib_caller(VALUE self, int argc, VALUE *argv, JumpTable *jt)
   }
 }
 
-#endif xxxx
+#endif /* xxxx */

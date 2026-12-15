@@ -44,9 +44,11 @@ typedef struct Matrix
   int     matrix_type;  //ignored at the moment. Intended to select the fortran lib call
   size_t  data_size;    //Filled in at creation time with sizeof(<data_type>)
   int     data_type;    //From the DATA_TYPE enum above. Used to select the fortran lib call
-  struct Matrix  *ipiv;         //If this is an LU matrix, this is the associated pivot matrix.
+  VALUE   ipiv;        // Ruby pivot vector associated with an LU factorization.
   void    *last_result; //Bit of a Hack. Used to retain Scalar results in Native format to use in the next call.
 } Matrix;
+
+extern const rb_data_type_t ratlas_matrix_type;
 
 
 VALUE new_subclass_init_helper(int matrix_type, int data_type, int argc, VALUE *argv, VALUE obj);

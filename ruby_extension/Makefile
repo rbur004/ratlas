@@ -1,140 +1,52 @@
+.DEFAULT_GOAL := all
 
-include conf.mk
+RUBY ?= ruby
+BUILD_DIR = .build
+CONFIG = $(BUILD_DIR)/conf.mk
 
-BLAS_OBJDIR = blas/lib
-LAPACK_OBJDIR = lapack/lib
-ROTG_OBJDIR = rotg/lib
+ifneq ($(filter-out clean distclean realclean,$(or $(MAKECMDGOALS),all)),)
+include $(CONFIG)
+endif
 
-preload = 
+$(CONFIG): extconf.rb Makefile
+	$(RUBY) extconf.rb
 
-libpath = . $(libdir) rotg/lib lapack/lib blas/lib
-LIBPATH =  -L. -L$(libdir) -Lrotg/lib -Llapack/lib -Lblas/lib
-DEFFILE = 
+EXTENSION = ratlas.$(DLEXT)
+SOURCES = rb_atlas.c $(wildcard blas/src/*/*.c lapack/src/*/*.c rotg/src/*/*.c)
+OBJECTS = $(SOURCES:%.c=$(BUILD_DIR)/%.o)
+INCLUDES = -Iblas/include -Ilapack/include -Irotg/include
 
-CLEANFILES = mkmf.log
-DISTCLEANFILES = 
-DISTCLEANDIRS = 
-LIBSS = /usr/lib
-extout = 
-extout_prefix = 
-target_prefix = 
-LOCAL_LIBS = $(BLAS_OBJDIR)/*.o $(LAPACK_OBJDIR)/*.o $(ROTG_OBJDIR)/*.o
-#
-#LIBS =  -llapack  -lf77lapack -lclapack  -lcblas -lblas -latlas  -lpthread -ldl -lobjc 
-#LIBS =  /usr/lib/libsatlas.dylib /usr/lib/libtatlas.dylib -lpthread -ldl -lobjc 
-#LIBS =  $(LIBSS)/liblapack.a  $(LIBSS)/libcblas.a $(LIBSS)/libf77blas.a $(LIBSS)/libatlas.a  -lpthread -ldl -lobjc 
-LIBS =  /usr/lib/libblas.dylib  /usr/lib/libcblas.dylib  -lpthread -ldl -lobjc 
-ORIG_SRCS = rb_atlas.c rb_blas_classes.c rb_lapack_classes.c rb_rotg_classes.c
-SRCS = $(ORIG_SRCS) 
-OBJS = rb_atlas.o
-HDRS = 
-TARGET = ratlas
-TARGET_NAME = ratlas
-TARGET_ENTRY = Init_$(TARGET_NAME)
-DLLIB = $(TARGET).bundle
-EXTSTATIC = 
-STATIC_LIB = 
+.PHONY: all install install-so install-rb site-install site-install-so site-install-rb
+.PHONY: clean distclean realclean
+.DELETE_ON_ERROR:
 
-BINDIR        = $(DESTDIR)$(bindir)
-RUBYCOMMONDIR = $(DESTDIR)$(sitedir)$(target_prefix)
-RUBYLIBDIR    = $(DESTDIR)$(sitelibdir)$(target_prefix)
-RUBYARCHDIR   = $(DESTDIR)$(sitearchdir)$(target_prefix)
-HDRDIR        = $(DESTDIR)$(rubyhdrdir)/ruby$(target_prefix)
-ARCHHDRDIR    = $(DESTDIR)$(rubyhdrdir)/$(arch)/ruby$(target_prefix)
+all: $(EXTENSION)
 
-TARGET_SO     = $(DLLIB)
-CLEANLIBS     = $(TARGET).bundle 
-CLEANOBJS     = *.o  *.bak
+$(EXTENSION): $(OBJECTS) Makefile
+	$(ECHO) linking shared-object $@
+	$(Q) $(LDSHARED) -o $@ $(OBJECTS) $(LIBPATH) $(DLDFLAGS) $(LIBS)
+	$(Q) $(POSTLINK)
 
-all:    $(DLLIB)
-static: $(STATIC_LIB)
-.PHONY: all install static install-so install-rb
-.PHONY: clean clean-so clean-static clean-rb
+$(BUILD_DIR)/%.o: %.c $(CONFIG)
+	$(ECHO) compiling $<
+	$(Q) $(MAKEDIRS) $(@D)
+	$(Q) $(CC) $(INCLUDES) $(INCFLAGS) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-clean-static::
-clean-rb-default::
-clean-rb::
-clean-so::
-clean: clean-so clean-static clean-rb-default clean-rb
-		-$(Q)$(RM) $(CLEANLIBS) $(CLEANOBJS) $(CLEANFILES) .*.time
-		make -C blas clean
-		make -C lapack clean
-		make -C rotg clean
-
-distclean-rb-default::
-distclean-rb::
-distclean-so::
-distclean-static::
-distclean: clean distclean-so distclean-static distclean-rb-default distclean-rb
-		-$(Q)$(RM) Makefile $(RUBY_EXTCONF_H) conftest.* mkmf.log
-		-$(Q)$(RM) core ruby$(EXEEXT) *~ $(DISTCLEANFILES)
-		-$(Q)$(RMDIRS) $(DISTCLEANDIRS) 2> /dev/null || true
-
-realclean: distclean
-install: install-so install-rb
-
-install-so: $(DLLIB) ./.RUBYARCHDIR.time
-	$(INSTALL_PROG) $(DLLIB) $(RUBYARCHDIR)
-clean-static::
-	-$(Q)$(RM) $(STATIC_LIB)
-install-rb: pre-install-rb install-rb-default
-install-rb-default: pre-install-rb-default
-pre-install-rb: Makefile
-pre-install-rb-default: Makefile
-pre-install-rb-default:
-	$(ECHO) installing default ratlas libraries
-./.RUBYARCHDIR.time:
-	$(Q) $(MAKEDIRS) $(RUBYARCHDIR)
-	$(Q) $(TOUCH) $@
-
-site-install: site-install-so site-install-rb
+install site-install: install-so install-rb
 site-install-so: install-so
 site-install-rb: install-rb
+install-rb:
 
-.SUFFIXES: .c .m .cc .mm .cxx .cpp .C .o
+install-so: $(EXTENSION)
+	$(Q) $(MAKEDIRS) "$(sitearchdir)"
+	$(INSTALL_PROG) $(EXTENSION) "$(sitearchdir)/$(EXTENSION)"
 
-.cc.o:
-	$(ECHO) compiling $(<)
-	$(Q) $(CXX) $(INCFLAGS) $(CPPFLAGS) $(CXXFLAGS) $(COUTFLAG)$@ -c $<
+clean:
+	rm -f ratlas.so
+	rm -rf $(BUILD_DIR)/blas $(BUILD_DIR)/lapack $(BUILD_DIR)/rotg
+	rm -f $(BUILD_DIR)/rb_atlas.o $(BUILD_DIR)/rb_atlas.d
 
-.mm.o:
-	$(ECHO) compiling $(<)
-	$(Q) $(CXX) $(INCFLAGS) $(CPPFLAGS) $(CXXFLAGS) $(COUTFLAG)$@ -c $<
+distclean realclean: clean
+	rm -f $(CONFIG) $(BUILD_DIR)/mkmf.log
 
-.cxx.o:
-	$(ECHO) compiling $(<)
-	$(Q) $(CXX) $(INCFLAGS) $(CPPFLAGS) $(CXXFLAGS) $(COUTFLAG)$@ -c $<
-
-.cpp.o:
-	$(ECHO) compiling $(<)
-	$(Q) $(CXX) $(INCFLAGS) $(CPPFLAGS) $(CXXFLAGS) $(COUTFLAG)$@ -c $<
-
-.C.o:
-	$(ECHO) compiling $(<)
-	$(Q) $(CXX) $(INCFLAGS) $(CPPFLAGS) $(CXXFLAGS) $(COUTFLAG)$@ -c $<
-
-.c.o:
-	$(ECHO) compiling $(<)
-	$(Q) $(CC) $(INCFLAGS) $(CPPFLAGS) $(CFLAGS) $(COUTFLAG)$@ -c $<
-
-.m.o:
-	$(ECHO) compiling $(<)
-	$(Q) $(CC) $(INCFLAGS) $(CPPFLAGS) $(CFLAGS) $(COUTFLAG)$@ -c $<
-
-conf.mk: extconf.rb
-	ruby extconf.rb
-
-submakefiles:
-	make -C blas
-	make -C lapack
-	make -C rotg
-
-$(DLLIB): $(OBJS) Makefile  submakefiles
-	$(ECHO) linking shared-object $(DLLIB)
-	-$(Q)$(RM) $(@)
-	$(Q) $(LDSHARED) -o $@ $(OBJS) $(LIBPATH) $(DLDFLAGS) $(LOCAL_LIBS) $(LIBS)
-	$(Q) test -z '$(RUBY_CODESIGN)' || codesign -s '$(RUBY_CODESIGN)' -f $@
-
-
-
-$(OBJS): $(HDRS) $(ruby_headers)
+-include $(OBJECTS:.o=.d)

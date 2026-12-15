@@ -1,48 +1,38 @@
-require 'ratlas'
-include RAtlas
-require 'complex' 
-include Math
-require_relative '../testblas.rb'
+require_relative '../testblas'
 
 class TestRotg < TestBlas
-  
-	def initialize 
-	  super
-	  local_tests
-    ibm_examples
-  end
-  
-  def test_rot(a,b,x_expected,y_expected, error_bound, test_message)
+
+  def check_rot(a,b,x_expected,y_expected, error_bound, test_message)
     #puts x.class, y.class, incx.class, incy.class, c.class, s.class
     puts x, y, incx, incy, c, s
     x.rotg!(y, c, s, incx, incy);
-    print_on_error( "rot x #{test_message}", x, x_expected, error_bound) 
-    print_on_error( "rot y #{test_message}", y, y_expected, error_bound) 
+    assert_close( "rot x #{test_message}", x, x_expected, error_bound)
+    assert_close( "rot y #{test_message}", y, y_expected, error_bound)
   end
   
-  def test_srotg(a,b,r_expected,z_expected, c_expected, s_expected, error_bound, test_message, c = nil, s = nil)
+  def check_srotg(a,b,r_expected,z_expected, c_expected, s_expected, error_bound, test_message, c = nil, s = nil)
     r = c == nil ? Srotg.new(a, b) : Srotg.new(a,b,c,s);
-    print_on_error( "rot r #{test_message}", r.r, r_expected, error_bound) 
-    print_on_error( "rot z #{test_message}", r.z, z_expected, error_bound) 
-    print_on_error( "rot c #{test_message}", r.c, c_expected, error_bound) 
-    print_on_error( "rot s #{test_message}", r.s, s_expected, error_bound) 
+    assert_close( "rot r #{test_message}", r.r, r_expected, error_bound)
+    assert_close( "rot z #{test_message}", r.z, z_expected, error_bound)
+    assert_close( "rot c #{test_message}", r.c, c_expected, error_bound)
+    assert_close( "rot s #{test_message}", r.s, s_expected, error_bound)
   end
 
-  def test_drotg(a,b,r_expected,z_expected, c_expected, s_expected, error_bound, test_message, c = nil, s = nil)
+  def check_drotg(a,b,r_expected,z_expected, c_expected, s_expected, error_bound, test_message, c = nil, s = nil)
     r = c == nil ? Drotg.new(a, b) : Drotg.new(a,b,c,s);
-    print_on_error( "rot r #{test_message}", r.r, r_expected, error_bound) 
-    print_on_error( "rot z #{test_message}", r.z, z_expected, error_bound) 
-    print_on_error( "rot c #{test_message}", r.c, c_expected, error_bound) 
-    print_on_error( "rot s #{test_message}", r.s, s_expected, error_bound) 
+    assert_close( "rot r #{test_message}", r.r, r_expected, error_bound)
+    assert_close( "rot z #{test_message}", r.z, z_expected, error_bound)
+    assert_close( "rot c #{test_message}", r.c, c_expected, error_bound)
+    assert_close( "rot s #{test_message}", r.s, s_expected, error_bound)
   end
 
-  def local_tests
+  def test_local_tests
     #Giving all params means the srotg call is not made.
     #Tests given params can be recalled correctly
-    test_srotg( 1.0, 2.0, 1.0, 2.0, 3.0, 4.0, 0.0, "Check giving all params", 3.0, 4.0)
+    check_srotg( 1.0, 2.0, 1.0, 2.0, 3.0, 4.0, 0.0, "Check giving all params", 3.0, 4.0)
   end
   
-  def ibm_examples
+  def test_ibm_examples
         #  Example 1
         #      This example shows the construction of a real Givens plane rotation, 
         #      where r is 0.
@@ -59,7 +49,7 @@ class TestRotg < TestBlas
         #      C        =  1.0
         #      S        =  0.0
         #  
-        test_srotg( 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, "ibm example rotg-01")
+        check_srotg( 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, "ibm example rotg-01")
         #  Example 2
         #      This example shows the construction of a real Givens plane rotation, 
         #      where c is 0.
@@ -76,8 +66,8 @@ class TestRotg < TestBlas
         #      C        =  0.0
         #      S        =  1.0
         #  
-        test_srotg( 0.0, 2.0, 2.0, 1.0, 0.0, 1.0, 0.0, "ibm example rotg-02")
-        test_drotg( 0.0, 2.0, 2.0, 1.0, 0.0, 1.0, 0.0, "ibm example rotg-02-d")
+        check_srotg( 0.0, 2.0, 2.0, 1.0, 0.0, 1.0, 0.0, "ibm example rotg-02")
+        check_drotg( 0.0, 2.0, 2.0, 1.0, 0.0, 1.0, 0.0, "ibm example rotg-02-d")
         #  Example 3
         #      This example shows the construction of a real Givens plane rotation, 
         #      where |b| > greater than |a|.
@@ -94,7 +84,7 @@ class TestRotg < TestBlas
         #      C        =  -0.6
         #      S        =  0.8
         #  
-        test_srotg( 6.0, -8.0, -10.0, -1.666, -0.6, 0.8, 0.001, "ibm example rotg-03")
+        check_srotg( 6.0, -8.0, -10.0, -1.666, -0.6, 0.8, 0.001, "ibm example rotg-03")
         #  Example 4
         #      This example shows the construction of a real Givens plane rotation, 
         #      where |a| > greater than |b|.
@@ -111,7 +101,7 @@ class TestRotg < TestBlas
         #      C        =  0.8
         #      S        =  0.6
         #  
-        test_srotg( 8.0, 6.0, 10.0, 0.6, 0.8, 0.6, 0.001, "ibm example rotg-04")
+        check_srotg( 8.0, 6.0, 10.0, 0.6, 0.8, 0.6, 0.001, "ibm example rotg-04")
 =begin
         #  Example 5
         #      This example shows the construction of a complex Givens plane rotation, 
@@ -158,7 +148,3 @@ class TestRotg < TestBlas
 =end
   end
 end
-
-TestRotg.new
-
-
