@@ -32,6 +32,14 @@
 */
 
 #include "rb_blas.h"
+
+#ifdef RATLAS_FLEXIBLAS
+#define catlas_saxpby cblas_saxpby
+#define catlas_daxpby cblas_daxpby
+#define catlas_caxpby cblas_caxpby
+#define catlas_zaxpby cblas_zaxpby
+#endif
+
 VALUE rb_blas_xaxpy_mod(int argc, VALUE *argv, VALUE self)
 {
 	return rb_blas_xaxpy_mod_actual(argc, argv, self, 1);
@@ -52,8 +60,8 @@ VALUE rb_blas_xaxpy_mod_actual( int argc, VALUE *argv, VALUE self, int neg)
   
   rb_scan_args(argc, argv, "15", &vector_y, &da_value,  &db_value, &incx_value, &incy_value, &n_value);
   
-  Data_Get_Struct(self, Matrix, dx);
-  Data_Get_Struct(vector_y, Matrix, dy);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, dx);
+  TypedData_Get_Struct(vector_y, Matrix, &ratlas_matrix_type, dy);
 
   if(incx_value == Qnil)
     incx = 1;
@@ -121,15 +129,15 @@ VALUE rb_blas_xaxpy_mod_actual( int argc, VALUE *argv, VALUE self, int neg)
     }
     else
     {
-      da_c[0] = (float) NUM2DBL(rb_funcall( rb_intern("Complex"),  rb_intern("real"),  1, da_value) );
-      da_c[1] = (float) NUM2DBL(rb_funcall(rb_intern("Complex"),  rb_intern("image"),  1, da_value ) );
+      da_c[0] = (float) NUM2DBL(rb_funcall(da_value, rb_intern("real"), 0) );
+      da_c[1] = (float) NUM2DBL(rb_funcall(da_value, rb_intern("imag"), 0) );
     }
     if(db_value == Qnil)
       cblas_caxpy(n , da_c, dx->data, incx, dy->data, incy ); 
     else
     {
-      db_c[0] = (float) NUM2DBL(rb_funcall( rb_intern("Complex"),  rb_intern("real"),  1, db_value) );
-      db_c[1] = (float) NUM2DBL(rb_funcall(rb_intern("Complex"),  rb_intern("image"),  1, db_value ) );
+      db_c[0] = (float) NUM2DBL(rb_funcall(db_value, rb_intern("real"), 0) );
+      db_c[1] = (float) NUM2DBL(rb_funcall(db_value, rb_intern("imag"), 0) );
       catlas_caxpby(n , da_c, dx->data, incx, db_c, dy->data, incy ); 
     }
     break;
@@ -141,15 +149,15 @@ VALUE rb_blas_xaxpy_mod_actual( int argc, VALUE *argv, VALUE self, int neg)
     }
     else
     {
-      da_z[0] = NUM2DBL(rb_funcall( rb_intern("Complex"),  rb_intern("real"),  1, da_value) );
-      da_z[1] = NUM2DBL(rb_funcall(rb_intern("Complex"),  rb_intern("image"),  1, da_value ) );
+      da_z[0] = NUM2DBL(rb_funcall(da_value, rb_intern("real"), 0) );
+      da_z[1] = NUM2DBL(rb_funcall(da_value, rb_intern("imag"), 0) );
     }
     if(db_value == Qnil)
       cblas_zaxpy(n , da_z, dx->data, incx, dy->data, incy ); 
     else
     {
-      db_z[0] = NUM2DBL(rb_funcall( rb_intern("Complex"),  rb_intern("real"),  1, db_value) );
-      db_z[1] = NUM2DBL(rb_funcall(rb_intern("Complex"),  rb_intern("image"),  1, db_value ) );
+      db_z[0] = NUM2DBL(rb_funcall(db_value, rb_intern("real"), 0) );
+      db_z[1] = NUM2DBL(rb_funcall(db_value, rb_intern("imag"), 0) );
       catlas_zaxpby(n , da_z, dx->data, incx, db_z, dy->data, incy ); 
     }
     break;

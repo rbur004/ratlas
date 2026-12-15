@@ -1,4 +1,29 @@
 ------------------------------------------------------------
+revno: 10
+committer: Juha Korpela
+branch nick: master
+timestamp: Tue 2026-12-15 07:09:20 -0500
+message:
+  Migrated matrix and rotation objects to Ruby TypedData and removed
+  compiler warnings. Converted BLAS, LAPACK, and manual checks to Minitest.
+  Updated and tested the equation and truss examples on Ruby 4, including
+  the diagnostic for the singular 3D box truss. Fixed complex matrix
+  formatting and tolerance comparisons. Implemented dense BLAS Level 2
+  matrix-vector multiplication and removed the test skip. Verified
+  65 tests and 2,957 assertions with ATLAS and FlexiBLAS.
+  Added the RDoc guide, API reference, and HTML generation instructions.
+  Packaged Ratlas 0.1.0 as a source gem that builds with ATLAS or FlexiBLAS
+  at install time. Verified local gem installation on Ruby 3.1, 3.4, and 4.0.
+------------------------------------------------------------
+revno: 9
+committer: Juha Korpela
+branch nick: master
+timestamp: Mon 2026-12-14 23:31:10 -0500
+message:
+  Fixed native extension configuration and building on Fedora. Added
+  ATLAS and 32-bit-integer FlexiBLAS support, updated the Ruby 4 LAPACK
+  bindings, and verified extension loading and staged installation.
+------------------------------------------------------------
 revno: 8
 committer: rob@burrowes.org
 branch nick: trunk

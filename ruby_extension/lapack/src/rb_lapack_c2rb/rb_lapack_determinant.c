@@ -6,7 +6,7 @@ static VALUE rb_getrf_mod_helper(VALUE self)
   VALUE copy, ipiv;
   //Creates a single VALUE function we can wrap rb_protect around.
   //Return an LU matrix for calculating the determinant. Ignore the ipiv result.
-  Data_Get_Struct(self, Matrix, m);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, m);
   copy = rblas_new_instance(m->class_id, m->data, m->nrows, m->ncols, m->data_type, m->matrix_type, m->cblas_order);
   ipiv = rblas_integer_rblas_new_instance(NULL, m->nrows, 1, GE, m->cblas_order);
   rb_lapack_xgetrf_mod(copy, ipiv);
@@ -15,7 +15,7 @@ static VALUE rb_getrf_mod_helper(VALUE self)
 
 static VALUE rb_lapack_getrf_rescue(VALUE rescue_func_args, VALUE error_info)
 {
-  VALUE str = rb_funcall(error_info, rb_intern("to_s"), 0, NULL);
+  VALUE str = rb_funcall(error_info, rb_intern("to_s"), 0);
   if(strncmp(StringValuePtr(str), "Singular Matrix", strlen("Singular Matrix")) == 0)
     return Qnil;
   else
@@ -33,7 +33,7 @@ VALUE rb_lapack_determinant(VALUE self)
   float r_tmp[2];
   double d_tmp[2];
   
-  Data_Get_Struct(self, Matrix, m);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, m);
   if(m->nrows != m->ncols)
   { //sprintf(error_msg, "Matrix not square");
     rb_raise(rb_eRuntimeError, "Matrix not square");
@@ -44,7 +44,7 @@ VALUE rb_lapack_determinant(VALUE self)
     copy = rb_rescue( rb_getrf_mod_helper, self, rb_lapack_getrf_rescue, Qnil);
     if(copy == Qnil)
       return INT2FIX(0); //any error, we return a determinant of 0
-    Data_Get_Struct(copy, Matrix, m);
+    TypedData_Get_Struct(copy, Matrix, &ratlas_matrix_type, m);
   }
   
   switch(m->data_type)

@@ -1,4 +1,5 @@
 #include "rb_lapack.h"
+#include "rb_lapack_f77.h"
 
 /*
       SUBROUTINE SGETRS( TRANS, N, NRHS, A, LDA, IPIV, B, LDB, INFO )
@@ -67,15 +68,12 @@
 
 
 
-///* Subroutine */ int cgetrs_(char *trans, __CLPK_integer *n, __CLPK_integer *nrhs, __CLPK_complex *
-//       a, __CLPK_integer *lda, __CLPK_integer *ipiv, __CLPK_complex *b, __CLPK_integer *ldb, __CLPK_integer *info);
 
 VALUE rb_lapack_xgetrs_mod(VALUE self,  VALUE result, VALUE ipiv, VALUE transpose )
 {
   Matrix *m,  *r, *i;
-  int error;
   int info;
-  char *trans = "N";
+  const char *trans = "N";
   const char *args[] = { 
               "Transpose argument error",
               "Number of equations in 'A'",
@@ -87,9 +85,9 @@ VALUE rb_lapack_xgetrs_mod(VALUE self,  VALUE result, VALUE ipiv, VALUE transpos
               "Leading Dimension of 'B'" };
   //char error_msg[64];
   
-  Data_Get_Struct(self, Matrix, m);
-  Data_Get_Struct(result, Matrix, r);
-  Data_Get_Struct(ipiv, Matrix, i);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, m);
+  TypedData_Get_Struct(result, Matrix, &ratlas_matrix_type, r);
+  TypedData_Get_Struct(ipiv, Matrix, &ratlas_matrix_type, i);
   
   switch(NUM2INT(transpose))
   {
@@ -98,31 +96,30 @@ VALUE rb_lapack_xgetrs_mod(VALUE self,  VALUE result, VALUE ipiv, VALUE transpos
     case CblasConjTrans: trans = "C"; break;
   }
 //   SUBROUTINE SGETRS( TRANS, N, NRHS, A, LDA, IPIV, B, LDB, INFO )
-// /* Subroutine */ int dgetrs_(char *trans, __CLPK_integer *n, __CLPK_integer *nrhs, 
-//        __CLPK_doublereal *a, __CLPK_integer *lda, __CLPK_integer *ipiv, __CLPK_doublereal *b, __CLPK_integer *
-//        ldb, __CLPK_integer *info);
 
   switch(m->data_type)
   {
   case Single_t: 
-    error = sgetrs_(trans,  &m->ncols, &r->ncols, (__CLPK_real *) m->data, &m->nrows, (__CLPK_integer *) i->data, (__CLPK_real *) r->data, &r->nrows, &info);
+    sgetrs_(trans,  &m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info, 1);
     break;
   case Double_t:
-    error = dgetrs_(trans,  &m->ncols, &r->ncols, (__CLPK_doublereal *) m->data, &m->nrows,  (__CLPK_integer *) i->data, (__CLPK_doublereal *) r->data, &r->nrows, &info);
+    dgetrs_(trans,  &m->ncols, &r->ncols, m->data, &m->nrows,  i->data, r->data, &r->nrows, &info, 1);
     break;
     
   case Complex_t:
-    error = cgetrs_(trans,  &m->ncols, &r->ncols, (__CLPK_complex *) m->data, &m->nrows, (__CLPK_integer *) i->data, (__CLPK_complex *) r->data, &r->nrows, &info);
+    cgetrs_(trans,  &m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info, 1);
     break;
   case Double_Complex_t:
-    error = zgetrs_(trans,  &m->ncols, &r->ncols, (__CLPK_doublecomplex *)m->data, &m->nrows, (__CLPK_integer *)i->data,  (__CLPK_doublecomplex *) r->data, &r->nrows, &info);
+    zgetrs_(trans,  &m->ncols, &r->ncols, m->data, &m->nrows, i->data,  r->data, &r->nrows, &info, 1);
     break;
     
+  default:
+    rb_raise(rb_eTypeError, "Unsupported LAPACK data type");
   }
 
   if(info < 0)
-  { //sprintf(error_msg, "Arg %s has illegal value", args[-info]);
-    rb_raise(rb_eRuntimeError, "Arg %s has illegal value", args[-info]);
+  { //sprintf(error_msg, "Arg %s has illegal value", args[-info - 1]);
+    rb_raise(rb_eRuntimeError, "Arg %s has illegal value", args[-info - 1]);
   }
   else if(info > 0)
   { //sprintf(error_msg, "Singular Matrix at %d", info);
@@ -137,7 +134,7 @@ VALUE rb_lapack_xgetrs( VALUE self, VALUE result, VALUE ipiv, VALUE transpose )
   Matrix *dy;
   VALUE  result_copy;
     
-  Data_Get_Struct(result, Matrix, dy);
+  TypedData_Get_Struct(result, Matrix, &ratlas_matrix_type, dy);
   result_copy = rblas_new_instance(dy->class_id, dy->data, dy->nrows, dy->ncols, dy->data_type, dy->matrix_type, dy->cblas_order);
   return rb_lapack_xgetrs_mod(self, result_copy, ipiv, transpose);
 }

@@ -1,0 +1,133 @@
+= Ratlas
+
+Ratlas provides Ruby matrices and column vectors backed by native numeric
+storage. On Fedora, the extension links against ATLAS or FlexiBLAS using
+32-bit BLAS integers.
+
+== Install the gem
+
+Ratlas 0.1.0 ships as a source gem for Ruby 3.1 or newer. Fedora builds
+require GCC, Make, Ruby development headers, pkg-config, and either
++atlas-devel+ or +flexiblas-devel+.
+
+After obtaining <tt>pkg/ratlas-0.1.0.gem</tt>, install it from the repository
+root. RubyGems builds the native extension during installation.
+
+  gem install --local pkg/ratlas-0.1.0.gem
+
+When a site-wide Ratlas installation is also present, activate this gem
+before loading the extension.
+
+  gem 'ratlas', '0.1.0'
+  require 'ratlas'
+
+To select FlexiBLAS explicitly, pass its build option to RubyGems.
+
+  gem install --local pkg/ratlas-0.1.0.gem -- --with-blas=flexiblas
+
+To rebuild the package from source:
+
+  mkdir -p pkg
+  gem build ratlas.gemspec --output pkg/ratlas-0.1.0.gem
+
+== Build and load from the checkout
+
+For an ATLAS build on Fedora, install the compiler, Ruby development headers,
+and ATLAS development libraries.
+
+  sudo dnf install gcc make ruby-devel pkgconf-pkg-config atlas-devel
+  make -C ruby_extension
+  ruby -Iruby_extension -r ratlas -e 'p RAtlas::DoubleBlas[1, 2].to_a'
+
+For FlexiBLAS, install +flexiblas-devel+, then configure and build using the same
+Ruby interpreter.
+
+  cd ruby_extension
+  ruby extconf.rb --with-blas=flexiblas
+  make
+
+Use <tt>make -C ruby_extension install</tt> from the repository root to
+install the extension for the configured Ruby. Installed code loads it
+with <tt>require 'ratlas'</tt>.
+
+== Matrices and vectors
+
+Build a matrix from row arrays with RAtlas::DoubleBlas. Pass separate scalar
+arguments to build a one-column vector. Ruby indices start at zero.
+
+  require 'ratlas'
+
+  matrix = RAtlas::DoubleBlas[[1, 2, 3], [4, 5, 6]]
+  vector = RAtlas::DoubleBlas[7, 8, 9]
+
+  matrix[1, 2]          # => 6.0
+  matrix.to_a           # => [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
+  matrix.mv(vector).to_a # => [50.0, 122.0]
+
+RAtlas::Blas describes the shared constructors, indexing, iteration, and BLAS
+operations. Choose RAtlas::SingleBlas or RAtlas::DoubleBlas for real values,
+RAtlas::ComplexBlas or RAtlas::DoubleComplexBlas for complex values, and
+RAtlas::IntegerBlas for integer storage such as LAPACK pivots.
+
+For dense matrix-vector products, see RAtlas::Blas#mv. The method also accepts
+transpose modes, scalar factors, and signed vector increments.
+
+== Solve a linear system
+
+Use RAtlas::DoubleLapack or RAtlas::SingleLapack for real systems. LAPACK
+routines use column-major storage, which the typed constructors provide by
+default.
+
+  coefficients = RAtlas::DoubleLapack[[2, 3], [4, 1]]
+  rhs = RAtlas::DoubleLapack[8, 6]
+  pivots = RAtlas::IntegerBlas.new(2)
+
+  coefficients.xgesv(rhs, pivots).to_a # => [1.0, 2.0]
+  pivots.to_a                         # => [2, 2]
+
+RAtlas::Lapack describes direct solves, LU factorization, and solving a new
+right-hand side with an existing factorization. RAtlas::Drotg and
+RAtlas::Drotmg describe the real rotation parameters used by the vector
+rotation routines.
+
+== Current coverage
+
+General dense matrix-vector multiplication, real vector operations, and
+real LAPACK solves are covered by the test suite. Complex vectors support
+storage, iteration, scaling, and dense matrix-vector multiplication. Complex
+dot products and rotation constructors have Ruby 4 compatibility limitations.
+
+The Level 2 entry points +sv+, +r+, +r2+, and +rc+, and the Level 3 entry
+points such as +gemm+, remain placeholders. See RAtlas::Blas for the callable
+names. The determinant routine multiplies the diagonal of the LU factors
+and can report the wrong sign after an odd number of row interchanges.
+See RAtlas::Lapack#determinant.
+
+== Regenerate the reference
+
+Install RDoc with <tt>gem install rdoc</tt> if it is missing. Then run this
+command from the repository root.
+
+  rdoc --op doc/rdoc
+
+Open <tt>doc/rdoc/index.html</tt>. Use the RDoc gem from the Ruby that builds
+Ratlas. The API descriptions are maintained in <tt>doc/api.rb</tt> because
+Ratlas registers its native classes and methods across multiple C files.
+The reference uses RDoc's documented hidden-method directives.
+{https://ruby.github.io/rdoc/RDoc/Parser/Ruby.html}[https://ruby.github.io/rdoc/RDoc/Parser/Ruby.html]
+
+== Tests and examples
+
+Install +minitest+ and +matrix+ if needed, then run the suite.
+
+  gem install minitest matrix
+  make -C ruby_extension
+  ruby test/test_run_all.rb
+
+The examples include a linear solve and two- and three-dimensional truss
+systems. To run selected examples directly:
+
+  ruby examples/equation-example.rb
+  ruby examples/truss/truss_3.rb
+
+See History.txt for the project history.

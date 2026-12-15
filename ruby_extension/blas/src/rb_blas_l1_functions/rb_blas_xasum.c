@@ -32,7 +32,7 @@ VALUE rb_blas_xasum(int argc, VALUE *argv, VALUE self)
   
   rb_scan_args(argc, argv, "02",   &incx_value, &n_value);
   
-  Data_Get_Struct(self, Matrix, dx);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, dx);
 
   if(incx_value == Qnil)
     incx = 1;

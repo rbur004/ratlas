@@ -1,4 +1,5 @@
 #include "rb_lapack.h"
+#include "rb_lapack_f77.h"
 
 /*
 Purpose
@@ -61,7 +62,6 @@ Purpose
 VALUE rb_lapack_xgesv_mod(VALUE self, VALUE result, VALUE ipiv)
 {
   Matrix *m, *r, *i;
-  int error;
   int info;
   const char *args[] = { 
 			  "Number of equations in 'A'",
@@ -73,9 +73,9 @@ VALUE rb_lapack_xgesv_mod(VALUE self, VALUE result, VALUE ipiv)
               "Leading Dimension of 'B'" };
   //char error_msg[64];
   
-  Data_Get_Struct(self, Matrix, m);
-  Data_Get_Struct(result, Matrix, r);
-  Data_Get_Struct(ipiv, Matrix, i);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, m);
+  TypedData_Get_Struct(result, Matrix, &ratlas_matrix_type, r);
+  TypedData_Get_Struct(ipiv, Matrix, &ratlas_matrix_type, i);
   
   //Storage is M rows x N Columns. Matrix is lda x N, which could be a sub-Matrix of MxN
   
@@ -87,31 +87,33 @@ VALUE rb_lapack_xgesv_mod(VALUE self, VALUE result, VALUE ipiv)
   switch(m->data_type)
   {
   case Single_t: 
-    error = sgesv_( &m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info);
+    sgesv_( &m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info);
     break;
   case Double_t:
-    error = dgesv_( &m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info);
+    dgesv_( &m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info);
     break;
     
   case Complex_t:
-    error = cgesv_(&m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info);
+    cgesv_(&m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info);
     break;
   case Double_Complex_t:
-    error = zgesv_(&m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info);
+    zgesv_(&m->ncols, &r->ncols, m->data, &m->nrows, i->data, r->data, &r->nrows, &info);
     break;
     
+  default:
+    rb_raise(rb_eTypeError, "Unsupported LAPACK data type");
   }
 
   if(info < 0)
-  { //sprintf(error_msg, "Arg %s has illegal value", args[-info]);
-    rb_raise(rb_eRuntimeError, "Arg %s has illegal value", args[-info]);
+  { //sprintf(error_msg, "Arg %s has illegal value", args[-info - 1]);
+    rb_raise(rb_eRuntimeError, "Arg %s has illegal value", args[-info - 1]);
   }
   else if(info > 0)
   { //sprintf(error_msg, "Singular Matrix at %d", info);
     rb_raise(rb_eRuntimeError, "Singular Matrix at %d", info);
   }
   
-  m->ipiv = i;
+  m->ipiv = ipiv;
   m->matrix_type = LU;
   
   return result;
@@ -122,9 +124,9 @@ VALUE rb_lapack_xgesv( VALUE self, VALUE result, VALUE ipiv )
   Matrix *dx, *dy;
   VALUE self_copy, result_copy;
     
-  Data_Get_Struct(self, Matrix, dx);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, dx);
   self_copy = rblas_new_instance(dx->class_id, dx->data, dx->nrows, dx->ncols, dx->data_type, dx->matrix_type, dx->cblas_order);
-  Data_Get_Struct(result, Matrix, dy);
+  TypedData_Get_Struct(result, Matrix, &ratlas_matrix_type, dy);
   result_copy = rblas_new_instance(dy->class_id, dy->data, dy->nrows, dy->ncols, dy->data_type, dy->matrix_type, dy->cblas_order);
   return rb_lapack_xgesv_mod(self_copy, result_copy, ipiv);
 }

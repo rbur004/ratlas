@@ -1,4 +1,4 @@
-require "../truss"
+require_relative '../truss'
 
 print "Tensions are positive, Compression negative\n"
 print "0 point is floating end, Forces have opposite sign to members.\n"

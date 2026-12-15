@@ -1,15 +1,10 @@
-require 'ratlas'
-include RAtlas
-require 'complex' 
-include Math
+require_relative '../testblas'
 
-a = SingleBlas[ 1.0, 2.0, 7.0, -8.0, -5.0, -10.0, -9.0, 10.0, 6.0 ]
-b = SingleBlas[ 1.0, 2.0, 7.0, -8.0, -5.0, -10.0, -9.0, 10.0, 6.0 ]
+class TestBlasOrdering < TestBlas
+  def test_vectors_have_no_ordering_operators
+    vector = SingleBlas[1, 2, 7, -8, -5, -10, -9, 10, 6]
 
-puts "a[#{a.ncols},#{a.nrows}] = ", a, a.class
-puts "b[#{b.ncols},#{b.nrows}] = ", b, b.class
-puts
-puts "(a < b) == #{a < b }"
-puts "(a <= b) == #{a <= b }"
-
-
+    refute_respond_to vector, :<
+    refute_respond_to vector, :<=
+  end
+end

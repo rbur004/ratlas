@@ -31,8 +31,8 @@ VALUE rb_blas_xswap_mod(int argc, VALUE *argv, VALUE self)
   
   rb_scan_args(argc, argv, "13", &vector_y, &incx_value, &incy_value, &n_value);
   
-  Data_Get_Struct(self, Matrix, dx);
-  Data_Get_Struct(vector_y, Matrix, dy);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, dx);
+  TypedData_Get_Struct(vector_y, Matrix, &ratlas_matrix_type, dy);
 
   if(incx_value == Qnil)
     incx = 1;

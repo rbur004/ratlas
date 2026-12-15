@@ -1,4 +1,4 @@
-require "../truss"
+require_relative '../truss'
 def bd(k)
   #dummy call to keep this the same as the simultaneous.rb example
   k

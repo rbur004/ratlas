@@ -42,8 +42,8 @@ VALUE rb_blas_xrot_mod(int argc, VALUE *argv, VALUE self)
 
   rb_scan_args(argc, argv, "23", &vector_y, &rotg, &incx_value, &incy_value, &n_value);
 
-  Data_Get_Struct(self, Matrix, dx);
-  Data_Get_Struct(vector_y, Matrix, dy);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, dx);
+  TypedData_Get_Struct(vector_y, Matrix, &ratlas_matrix_type, dy);
 
   if(incx_value == Qnil)
     incx = 1;
@@ -83,11 +83,11 @@ VALUE rb_blas_xrot_mod(int argc, VALUE *argv, VALUE self)
   switch(dx->data_type)
   {
   case Single_t: //s
-    Data_Get_Struct(rotg, sRotg, srotg);
+    TypedData_Get_Struct(rotg, sRotg, &ratlas_srotg_type, srotg);
     cblas_srot(n , (float *)dx->data, incx, (float *)dy->data, incy, srotg->c, srotg->s); 
     break;
   case Double_t: //d
-    Data_Get_Struct(rotg, dRotg, drotg);
+    TypedData_Get_Struct(rotg, dRotg, &ratlas_drotg_type, drotg);
     cblas_drot(n , (double *)dx->data, incx, (double *)dy->data, incy, drotg->c, drotg->s); 
     break;
   default:

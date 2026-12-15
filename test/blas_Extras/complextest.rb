@@ -1,20 +1,23 @@
-require 'ratlas'
-include RAtlas
-require 'complex' 
-include Math
+require_relative '../testblas'
 
-a = ComplexBlas[ Complex(1.0, 2.0), Complex(7.0, -8.0), Complex(-5.0, -10.0), Complex(-9.0, 10.0) ]
-puts a.class
-#puts a.methods
-puts "data type #{a.data_type}, data size #{a.data_size}"
-puts "a.nrows #{a.nrows}, a.ncols #{a.ncols}"
-a.each_row do |c| 
-  puts c.length
+class TestComplexBlas < TestBlas
+  def test_complex_vector_storage_and_rows
+    values = [Complex(1, 2), Complex(7, -8), Complex(-5, -10), Complex(-9, 10)]
+    vector = ComplexBlas[*values]
+
+    assert_equal Blas::C, vector.data_type
+    assert_equal 8, vector.data_size
+    assert_equal [4, 1], [vector.nrows, vector.ncols]
+    assert_equal values, vector.to_a
+
+    rows = []
+    vector.each_row { |row, index| rows << [index, row.to_a] }
+    assert_equal values.each_with_index.map { |value, index| [index, [value]] }, rows
+  end
+
+  def test_complex_vector_format_with_large_exponents
+    vector = DoubleComplexBlas[Complex(1e100, -1e100)]
+
+    assert_equal '[ 1.000000E+100 - i1.000000E+100]', vector.to_s
+  end
 end
-
-#puts a.to_s
-
-
-#a.each do |c|
-#  puts c.class
-#end

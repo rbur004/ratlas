@@ -8,10 +8,10 @@ VALUE rb_blas_abs(VALUE obj)
   int r,c;
   VALUE abs_matrix;
 
-  Data_Get_Struct(obj, Matrix, m);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, m);
   //argv[0] = rblas_new_instance(dy->class_id, dy->data, dy->nrows, dy->ncols, dy->data_type);
   abs_matrix = rblas_new_instance( m->class_id, NULL, m->nrows, m->ncols, m->data_type, m->matrix_type, m->cblas_order);
-  Data_Get_Struct(abs_matrix, Matrix, abs_m);
+  TypedData_Get_Struct(abs_matrix, Matrix, &ratlas_matrix_type, abs_m);
 
   for(r = 0; r < m->nrows; r++)
   {

@@ -12,7 +12,7 @@ static VALUE lapack_initialize(int argc, VALUE *argv, VALUE obj)
   
   rb_call_super(argc,argv);
   
-  Data_Get_Struct(obj, Matrix, matrix);
+  TypedData_Get_Struct(obj, Matrix, &ratlas_matrix_type, matrix);
   matrix->class_id = myClass;
   
   return obj;

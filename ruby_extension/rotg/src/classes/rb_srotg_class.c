@@ -103,24 +103,24 @@ Description
 static VALUE myClass;
 
 
-static void rblas_srotg_mark(sRotg *srotg)
+static size_t rblas_srotg_memsize(const void *ptr)
 {
-  //Empty
+  return sizeof(sRotg);
 }
 
-static void rblas_srotg_free(sRotg *srotg)
-{
-  if(srotg)
-  {
-    free(srotg);
-  }
-}
+const rb_data_type_t ratlas_srotg_type = {
+  .wrap_struct_name = "RAtlas::Srotg",
+  .function = {
+    .dfree = RUBY_TYPED_DEFAULT_FREE,
+    .dsize = rblas_srotg_memsize,
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY,
+};
 
 static VALUE rblas_srotg_alloc(VALUE klass)
 {
-  sRotg *srotg = calloc(1, sizeof(sRotg));
-  return Data_Wrap_Struct(klass, rblas_srotg_mark, rblas_srotg_free, srotg); //wraps a c struct in VALUE
-  //recover with Data_Get_Struct()
+  sRotg *srotg;
+  return TypedData_Make_Struct(klass, sRotg, &ratlas_srotg_type, srotg);
 }
 
 static VALUE rblas_srotg_initialize(int argc, VALUE *argv, VALUE obj)
@@ -131,8 +131,7 @@ static VALUE rblas_srotg_initialize(int argc, VALUE *argv, VALUE obj)
   
   rb_scan_args(argc, argv, "22", &a, &b, &c, &s);
   
-  Data_Get_Struct(obj, sRotg, srotg);
-  srotg->class_id = myClass; //Remember how we came into this world.
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
 
   if(a == Qnil) srotg->r = (float) 0.0; else srotg->r = (float) NUM2DBL(a);
   if(b == Qnil) srotg->z = (float) 0.0; else srotg->z = (float) NUM2DBL(b);
@@ -150,14 +149,14 @@ static VALUE rblas_srotg_get_r(VALUE obj)
 {
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   return rb_float_new((double)srotg->r );
 }
 static VALUE rblas_srotg_set_r(VALUE obj, VALUE r)
 {
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   srotg->r = (float) NUM2DBL(r);
   return r;
 }
@@ -166,14 +165,14 @@ static VALUE rblas_srotg_get_z(VALUE obj)
 {
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   return rb_float_new((double)srotg->z );
 }
 static VALUE rblas_srotg_set_z(VALUE obj, VALUE z)
 {
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   srotg->z = (float) NUM2DBL(z);
   return z;
 }
@@ -183,14 +182,14 @@ static VALUE rblas_srotg_get_c(VALUE obj)
 {
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   return rb_float_new((double)srotg->c );
 }
 static VALUE rblas_srotg_set_c(VALUE obj, VALUE c)
 {
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   srotg->c = (float) NUM2DBL(c);
   return c;
 }
@@ -199,14 +198,14 @@ static VALUE rblas_srotg_get_s(VALUE obj)
 {
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   return rb_float_new((double)srotg->s );
 }
 static VALUE rblas_srotg_set_s(VALUE obj, VALUE s)
 {
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   srotg->s = (float) NUM2DBL(s);
   return s;
 }
@@ -227,7 +226,7 @@ static VALUE rblas_srotg_to_a(VALUE obj)
   VALUE result_array;
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);  
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   result_array = rb_ary_new2(4); 
   rb_ary_store(result_array, 0, rb_float_new(srotg->r)); 
   rb_ary_store(result_array, 1, rb_float_new(srotg->z)); 
@@ -243,7 +242,7 @@ static VALUE rblas_srotg_to_s(VALUE obj)
   VALUE s;
   sRotg *srotg;
 
-  Data_Get_Struct(obj, sRotg, srotg);
+  TypedData_Get_Struct(obj, sRotg, &ratlas_srotg_type, srotg);
   
   s = rb_str_new2("[ ");
   

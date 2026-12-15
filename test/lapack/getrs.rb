@@ -1,52 +1,15 @@
-require 'ratlas'
-include RAtlas
-require 'complex' 
-include Math
-require 'testblas.rb'
+require_relative '../testblas'
 
 class TestGetrs < TestBlas
-
-	def initialize 
-	  super
-	  another_example
-	  #solve_these
-	  #puts
-	 ibm_examples
-  end
   
-  def test_getrs(a, bx, ipiv, trans, bx_expected, error_bound, test_message)
+  def check_getrs(a, bx, ipiv, trans, bx_expected, error_bound, test_message)
     a.xgetrs!(bx, ipiv,  trans)
     #puts bx
-    print_on_error( "xgetrs bx #{test_message}", bx, bx_expected, error_bound) 
+    assert_close( "xgetrs bx #{test_message}", bx, bx_expected, error_bound)
   end
 
-  def solve_these
-    a = DoubleLapack[ [3,2,-1], [6,6,2], [3,-2,1] ]
-    p = IntegerBlas.new(3)
-    puts a
-    puts p
-    puts "********xgetrf!************"
-    a.xgetrf!(p)
-    puts a
-    puts p
-
-    puts "********xgetrs!************"
-    b = DoubleLapack[1,12,11]
-    r = a.xgetrs!(b, p, Blas::NoTrans)
-    puts a
-    puts b
-    puts r
-    
-    puts "********xgetrs************"
-    b = DoubleLapack[1,12,11]
-    r = a.xgetrs(b, p, Blas::NoTrans)
-    puts a
-    puts b
-    puts r
-    
-  end
   
-  def ibm_examples
+  def test_ibm_examples
     #Example 1
 
     #    This example shows how to solve the system AX = equal to B, 
@@ -138,7 +101,7 @@ class TestGetrs < TestBlas
                         [ 9.0, 18.0, 27.0, 36.0, 45.0 ],
                       )
 
-    test_getrs(a, bx, ipiv, Blas::NoTrans, bx_expected, 0.1, "IBM Example getrs-01")
+    check_getrs(a, bx, ipiv, Blas::NoTrans, bx_expected, 0.1, "IBM Example getrs-01")
     
     #Example 2
 
@@ -189,7 +152,7 @@ class TestGetrs < TestBlas
     
   end
   
-  def another_example
+  def test_another_example
     a =  SingleLapack.rows(
             [1.80, 2.88, 2.05, -0.89],
             [5.25, -2.95, -0.95, -3.80],
@@ -217,7 +180,7 @@ class TestGetrs < TestBlas
     #puts ipiv
     #puts a,b,b_expected
     
-    test_getrs(a, b, ipiv,  Blas::NoTrans, b_expected,  0.01, "Another Example")
+    check_getrs(a, b, ipiv,  Blas::NoTrans, b_expected,  0.01, "Another Example")
     
   end
     
@@ -231,5 +194,3 @@ class TestGetrs < TestBlas
     
   
 end
-
-TestGetrs.new

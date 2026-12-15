@@ -1,0 +1,25 @@
+\documentclass[10pt,letterpaper]{article}
+\input{config.tex}
+
+\hypersetup{pdftitle={Ratlas Project Status}}
+\title{Ratlas Project Status}
+\date{2026-12-15}
+
+\begin{document}
+\maketitle
+
+\section*{Status}
+The native extension builds and loads on Fedora 45 with GCC 16 and Ruby 4.0.10. Configuration in \path{ruby_extension/extconf.rb} selects ATLAS by default and supports FlexiBLAS with 32-bit BLAS integers. The build and installation rules are in \path{ruby_extension/Makefile}.
+
+\section*{Verified}
+The existing suite in \path{test/test_run_all.rb} passed with direct ATLAS and with FlexiBLAS, including FlexiBLAS with ATLAS selected at runtime. Numerical smoke checks passed for strided vector fills, scaled vector addition, LU factorization, and linear solves with ordinary and transposed systems. Staged installation placed the extension in the configured Ruby site architecture directory for both builds.
+
+Clean builds with ATLAS and FlexiBLAS compiled all 64 C sources with warnings treated as errors. Matrix and rotation objects now use Ruby's \texttt{TypedData} API. Checks covered matrix copies, rejection of mismatched native argument types, and BLAS and LAPACK operations after garbage collector compaction.
+
+The Minitest suite in \path{test/test_run_all.rb} ran 65 cases with 2,957 assertions, zero failures, zero errors, and zero skips under direct ATLAS and FlexiBLAS. The BLAS Level 2 \texttt{mv} checks cover dense real and complex matrices, transpose, scaling, signed increments, empty inputs, and argument validation. The suite covers the runnable examples and checks that the supplied singular 3D box-truss model reports the lack of a unique solution. Run instructions are in \path{README.txt}.
+
+The RDoc guide and API reference generated an HTML site from \path{README.rdoc} and \path{doc/api.rb}. Both guide examples ran successfully against the native extension.
+
+The Ratlas 0.1.0 source gem in \path{pkg/ratlas-0.1.0.gem} includes the native sources, RDoc, tests, and examples. Isolated RubyGems installations on Fedora built the extension and passed BLAS and LAPACK smoke checks on Ruby 3.1, 3.4, and 4.0.
+
+\end{document}

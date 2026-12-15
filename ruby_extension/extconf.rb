@@ -1,28 +1,43 @@
+require 'fileutils'
 require 'mkmf'
-puts __dir__
-find_header('cblas.h',"/System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/Headers") #additional include-path, also checks .h file exists
-#dir_config("/usr/local") #additional include-path and lib-path
-#dir_config("/usr/local/","/usr/local/atlas/include", "/usr/local/atlas/lib") #additional include-path and lib-path
-dir_config("blas","#{__dir__}/blas/include", "#{__dir__}/blas/lib")
-dir_config("lapack","#{__dir__}/lapack/include", "#{__dir__}/lapack/lib")
-dir_config("rotg","#{__dir__}/rotg/include", "#{__dir__}/rotg/lib") #additional include-path and lib-path
-#dir_config('ratlas')
 
-#libraries given here link in reverse order to listing.
-#Link order should be -llapack -lcblas -lf77blas -latlas
-have_library('satlas')
-#have_library('atlasf77blas')
-#have_library('blas')
-#have_library('cblas')
-#have_library('f77lapack')
-#have_library('lapack')
-#have_library('clapack')
+Dir.chdir(__dir__)
+build_dir = '.build'
+FileUtils.mkdir_p(build_dir)
+MakeMakefile::Logging.logfile(File.join(build_dir, 'mkmf.log'))
 
-File.open("conf.mk", "w") do |f_out|
-  f_out.puts configuration('ratlas')
-  f_out.puts "LIBPATH = #{libpathflag($LIBPATH)}"
+requested = with_config('blas')
+backends = %w[atlas flexiblas]
+abort 'Use --with-blas=atlas or --with-blas=flexiblas' if requested && !backends.include?(requested)
+
+backend = (requested ? [requested] : backends).find { |name| pkg_config(name) }
+abort 'Install atlas-devel or flexiblas-devel and pkgconf-pkg-config' unless backend
+
+unless have_header('cblas.h') && have_func('cblas_dgemm', 'cblas.h') && have_func('dgetrs_')
+  abort "#{backend} is missing the CBLAS or LAPACK interface. See #{build_dir}/mkmf.log"
 end
-#create_makefile('ratlas')
 
-  
+if backend == 'flexiblas'
+  unless try_compile(<<~C) && have_func('cblas_daxpby', 'cblas.h')
+    #include <cblas.h>
+    _Static_assert(sizeof(CBLAS_INT) == sizeof(int), "Ratlas requires 32-bit BLAS integers");
+  C
+    abort "Ratlas requires the 32-bit integer FlexiBLAS interface. See #{build_dir}/mkmf.log"
+  end
+  $defs << '-DRATLAS_FLEXIBLAS'
+else
+  unless have_func('catlas_daxpby', 'cblas.h')
+    abort "ATLAS is missing catlas_daxpby. See #{build_dir}/mkmf.log"
+  end
+end
 
+config = File.join(build_dir, 'conf.mk')
+temporary_config = "#{config}.#{Process.pid}"
+File.open(temporary_config, 'w') do |file|
+  file.puts configuration('.')
+  file.puts "DLEXT = #{RbConfig::CONFIG.fetch('DLEXT')}"
+  file.puts "LIBPATH = #{libpathflag($DEFLIBPATH | $LIBPATH)}"
+  file.puts "LIBS = #{$LIBRUBYARG} #{$libs} #{$LIBS}"
+end
+File.rename(temporary_config, config)
+puts "Configured Ratlas with #{backend}"

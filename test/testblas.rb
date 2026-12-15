@@ -1,29 +1,31 @@
+require 'minitest/autorun'
+$LOAD_PATH.unshift(File.expand_path('../ruby_extension', __dir__))
 require 'ratlas'
-include RAtlas
-require 'complex' 
-include Math
 
-class Numeric
-  def within_bound(value, bound)
-   # puts "in Numeric"
-   # puts self.class, value.class, bound.class
-    return (self - value).abs <= bound
-  end
-end
+class TestBlas < Minitest::Test
+  include RAtlas
+  include Math
 
-
-class TestBlas
-  def initialize
+  def setup
     @flteps = 1e-4
     @dbleps = 1e-6
   end
-  
-  def print_on_error(message, result, expected, bound )
-    #Small issue here, for matrix tests Blas subtraction, >, and abs must work.
-    #puts result.class, expected.class, bound.class
-    x = result.within_bound(expected, bound)
-    if x == false
-      print "#{message} Got #{result} Expected #{expected}\n"
+
+  private
+
+  def assert_close(message, actual, expected, tolerance)
+    if expected.is_a?(Blas)
+      assert_kind_of Blas, actual, message
+      assert_equal [expected.nrows, expected.ncols], [actual.nrows, actual.ncols], message
+      actual.to_a.flatten.zip(expected.to_a.flatten).each_with_index do |(value, reference), index|
+        assert_close("#{message}, element #{index}", value, reference, tolerance)
+      end
+    elsif tolerance.is_a?(Complex)
+      assert_in_delta expected.real, actual.real, tolerance.real, message
+      assert_in_delta expected.imag, actual.imag, tolerance.imag, message
+    else
+      assert_operator (actual - expected).abs, :<=, tolerance,
+                      "#{message}: expected #{expected.inspect} within #{tolerance}, got #{actual.inspect}"
     end
   end
 end

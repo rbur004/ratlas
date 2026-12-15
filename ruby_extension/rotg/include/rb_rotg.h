@@ -2,46 +2,40 @@
 #define RB_ROTG_H
 #include "rb_blas.h"
 
-typedef struct Rotg //dummy base class. Needed for no real reason that I can currently think of. 
-{
-  VALUE class_id;
-} Rotg;
-
 typedef struct sRotg //single precision version
 {
-  VALUE class_id;
   float r, z, c, s;
 } sRotg;
 
 typedef struct dRotg //double precision version
 {
-  VALUE class_id;
   double r, z, c, s;
 } dRotg;
 
 typedef struct cRotg //single precision imaginary version
 {
-  VALUE class_id;
   float r[2], z[2], c, s[2];
 } cRotg;
 
 typedef struct zRotg //double precision imaginary version
 {
-  VALUE class_id;
   double r[2], z[2], c, s[2];
 } zRotg;
 
 typedef struct sRotmg //single precision modified plane rotation
 {
-  VALUE class_id;
   float d1, d2, x1, y1, param[5]; 
 } sRotmg;
 
 typedef struct dRotmg //double precision modified plane rotation
 {
-  VALUE class_id;
   double d1, d2, x1, y1, param[5]; 
 } dRotmg;
+
+extern const rb_data_type_t ratlas_srotg_type;
+extern const rb_data_type_t ratlas_drotg_type;
+extern const rb_data_type_t ratlas_srotmg_type;
+extern const rb_data_type_t ratlas_drotmg_type;
 
 VALUE Init_Rotg(VALUE myModule);
 

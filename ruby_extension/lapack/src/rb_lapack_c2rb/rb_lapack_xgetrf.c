@@ -1,4 +1,5 @@
 #include "rb_lapack.h"
+#include "rb_lapack_f77.h"
 
 /*      SUBROUTINE SGETRF( M, N, A, LDA, IPIV, INFO )
 *
@@ -62,9 +63,8 @@
 VALUE rb_lapack_xgetrf_mod(VALUE self, VALUE ipiv)
 {
   Matrix *m,  *i;
-  int error;
   int info;
-  const char *args[] = { "Number of columns in A"
+  const char *args[] = { "Number of columns in A",
               "Number of rows in 'A'",
               "Input Array 'A' / Output LU Array",
               "Leading Dimesion of 'A'",
@@ -72,40 +72,40 @@ VALUE rb_lapack_xgetrf_mod(VALUE self, VALUE ipiv)
               };
   //char error_msg[64];
   
-  Data_Get_Struct(self, Matrix, m);
-  Data_Get_Struct(ipiv, Matrix, i);
+  TypedData_Get_Struct(self, Matrix, &ratlas_matrix_type, m);
+  TypedData_Get_Struct(ipiv, Matrix, &ratlas_matrix_type, i);
   
-///* Subroutine */ int cgetrf_(__CLPK_integer *m, __CLPK_integer *n, __CLPK_complex *a, __CLPK_integer *lda,
-//         __CLPK_integer *ipiv, __CLPK_integer *info);
 // Fortran           XGETRF( M,  N, A, LDA, IPIV, INFO)
   switch(m->data_type)
   {
   case Single_t: 
-    error = sgetrf_(&m->ncols, &m->nrows, m->data, &m->ncols, i->data, &info); 
+    sgetrf_(&m->ncols, &m->nrows, m->data, &m->ncols, i->data, &info);
     break;
   case Double_t:
-    error = dgetrf_(&m->ncols, &m->nrows, m->data, &m->ncols, i->data, &info);
+    dgetrf_(&m->ncols, &m->nrows, m->data, &m->ncols, i->data, &info);
     break;
     
   case Complex_t:
-    error = cgetrf_(&m->ncols, &m->nrows, m->data, &m->ncols, i->data, &info);
+    cgetrf_(&m->ncols, &m->nrows, m->data, &m->ncols, i->data, &info);
     break;
   case Double_Complex_t:
-    error = zgetrf_(&m->ncols, &m->nrows, m->data, &m->ncols, i->data, &info);
+    zgetrf_(&m->ncols, &m->nrows, m->data, &m->ncols, i->data, &info);
     break;
     
+  default:
+    rb_raise(rb_eTypeError, "Unsupported LAPACK data type");
   }
 
   if(info < 0)
-  { //sprintf(error_msg, "Arg %s has illegal value", args[-info]);
-    rb_raise(rb_eRuntimeError, "Arg %s has illegal value", args[-info]);
+  { //sprintf(error_msg, "Arg %s has illegal value", args[-info - 1]);
+    rb_raise(rb_eRuntimeError, "Arg %s has illegal value", args[-info - 1]);
   }
   else if(info > 0)
   { //sprintf(error_msg, "Singular Matrix at %d", info);
     rb_raise(rb_eRuntimeError, "Singular Matrix at %d", info);
   }
   
-  m->ipiv = i;
+  m->ipiv = ipiv;
   m->matrix_type = LU;
   
   return self;
