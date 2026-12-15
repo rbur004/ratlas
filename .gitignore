@@ -1,2 +1,4 @@
 /doc/rdoc/
 /pkg/
+ruby_extension/conf.mk
+ruby_extension/mkmf.log
